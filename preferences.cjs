@@ -1,7 +1,7 @@
 const {bounded,crop}=require('./core.cjs');
 const contentDefaults={map:true,hints:true,objectives:true,rewards:true,optional:true,memo:true,build:true};
 const keyDefaults={lock:'T',hide:'H',mode:'G',settings:'S'};
-const defaults={mode:'detail',opacity:93,scale:100,alwaysOnTop:true,follow:false,auto:true,content:contentDefaults,keys:keyDefaults};
+const defaults={mode:'compact',opacity:93,scale:100,alwaysOnTop:true,follow:false,auto:true,content:contentDefaults,keys:keyDefaults};
 const presets={
  standard:{mode:'detail',opacity:93,scale:100,content:{...contentDefaults}},
  speed:{mode:'compact',opacity:84,scale:95,content:{...contentDefaults,optional:false,memo:false}},

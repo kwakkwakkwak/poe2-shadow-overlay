@@ -38,7 +38,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
  el('mode').onchange=e=>act('mode',e.target.value);
  el('displayId').onchange=e=>act('monitor',e.target.value);
  el('locked').onchange=()=>act('locked');el('buildName').onchange=e=>act('character',e.target.value);el('manualLevel').onchange=e=>act('manual-level',+e.target.value);
- for(const [id,k] of Object.entries({show:'show-hud',hide:'hide-hud',resetPlacement:'reset-placement',resetAppearance:'reset-appearance',pickLog:'log'}))el(id).onclick=()=>act(k);
+ for(const [id,k] of Object.entries({show:'show-hud',hide:'hide-hud',compactSize:'compact-size',resetPlacement:'reset-placement',resetAppearance:'reset-appearance',pickLog:'log'}))el(id).onclick=()=>act(k);
  el('saveKeys').onclick=()=>{const o={};for(const k of Object.keys(keys))o[k]=el('key-'+k).value.toUpperCase();dirty=false;act('keys',o);};
  el('defaultKeys').onclick=()=>{dirty=false;act('keys',{lock:'T',hide:'H',mode:'G',settings:'S'});};
  for(const k of ['opacity','scale','width'])el(k).onblur=()=>{if(cached)el(k).value=cached[k];};

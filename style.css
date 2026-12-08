@@ -20,3 +20,9 @@ h1{font-weight:750;letter-spacing:-.01em;font-size:1.35em;color:#f4e7cc}
 button,select{background:linear-gradient(#33291e,#251e16);border-radius:4px;color:#efe1c4}
 button.active{background:linear-gradient(#503923,#36291b);border-color:#b98b51;color:#f3d49d}
 .step input{accent-color:#cca366}
+.compact #menu{display:none}.compact header{padding:.35em .48em}.compact header button{font-size:.77em}.compact header b{font-size:.84em;letter-spacing:.05em}
+.compact #tag{display:none}.compact #route{padding:.25em .55em .32em}.compact h1{font-size:1.03em;margin:.15em 0}.compact footer{font-size:.68em}
+.mini-goal{display:flex;align-items:center;gap:.34em}.mini-goal button{padding:.09em .4em;margin-left:auto}.mini-task,.mini-hint{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:0;margin:.1em 0;font-size:.85em}
+.mini-hint{-webkit-line-clamp:1;color:#d1ad76}.compact .mini-build{margin:.35em 0 0;padding:.27em .42em}.mini-build h2{display:none}.mini-build .build-head{align-items:center}.mini-build ul{list-style:none;padding:0;margin:.13em 0}.mini-build li{font-size:.8em;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mini-build .build-lvl{font-size:.66em;padding:0 .27em}
+#density{font-size:.74em;color:#edc88f}.bar #density{display:none}
+.detail #route{scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#967145 #221910}

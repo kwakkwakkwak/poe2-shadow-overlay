@@ -27,3 +27,7 @@ test('native parser rejects a fake export and bad level intervals, accepts the s
  const d=parseNative('{"name":"Build","skills":[{"id":"Example","level_interval":[20,12]}]}');a.equal(d.goals.length,0);
  const fs=require('node:fs');a.ok(parseNative(fs.readFileSync('Shadow-Poison-Starter-1.0-preview.build','utf8')).goals.length>=6);
 });
+test('documented build rows: passives-only exports, gem strings, support gems and zero-based level range',()=>{
+ const d=parseNative(JSON.stringify({name:'Test documented format',passives:['melee17'],skills:['Metadata/Items/Gems/SkillGemEarthquake',{id:'Metadata/Items/Gems/SkillGemBoneshatter',level_interval:[0,100],additional_text:'<b>{Before}',support_skills:['Metadata/Items/Gems/SupportGemFastForward']}],inventory_slots:[{inventory_id:'Ring',unique_name:"Kalandra's Touch",level_interval:[1,100]}]}));
+ const c=toCard(d,20);a.match(c.items.join(' '),/Earthquake/);a.match(c.items.join(' '),/Before \/ 보조: Fast Forward/);a.match(c.items.join(' '),/Kalandra/);a.equal(parseNative('{"name":"Tree","passives":["melee17"]}').goals.length,0);
+});

@@ -26,10 +26,10 @@ function infoBox(z,variant){
 }
 function buildBox(full){
  const b=cfg.build;
- const box=mk('section',null,'build'), head=mk('div',null,'build-head');
+ const box=mk('section',null,'build'+(full?'':' mini-build')), head=mk('div',null,'build-head');
  head.append(mk('span',b.imported?'빌드 플래너':'쉐도우 가이드','build-kicker'),mk('span',cfg.level?'LV. '+cfg.level+' · '+cfg.levelSource:'레벨 미확인','build-lvl'));
  box.append(head,mk('h2',b.title));
- if(b.items.length){const list=mk('ul');for(const item of full?b.items:b.items.slice(0,1))list.append(mk('li',item));box.append(list);}
+ if(b.items.length){const list=mk('ul');for(const item of full?b.items:b.items.slice(0,1)){const li=mk('li',item);li.title=item;list.append(li);}box.append(list);}
  else if(b.description)box.append(mk('p',b.description));
  else box.append(mk('p','이 파일에 표시할 안내가 없어요. 패시브 트리는 게임에서 확인하세요.','minor'));
  if(full&&b.next)box.append(mk('small',b.next,'build-next'));
@@ -41,7 +41,8 @@ function render(){
  $('shell').className=cfg.mode;document.documentElement.style.fontSize=(14*cfg.scale/100)+'px';document.documentElement.style.setProperty('--background',cfg.opacity/100);
  $('tag').textContent=cfg.locked?'투과 잠금':cfg.demo?'데모':'ACT '+z.act;
  $('status').textContent=cfg.hotkeys?cfg.info:cfg.info+' · 단축키 충돌: 트레이에서 조작';
- $('bar').dataset.mode=cfg.mode==='bar'?'detail':'bar';$('bar').textContent=cfg.mode==='bar'?'+':'−';
+ $('density').dataset.mode=cfg.mode==='detail'?'compact':'detail';$('density').textContent=cfg.mode==='detail'?'간략':'자세히';
+ $('bar').dataset.mode=cfg.mode==='bar'?'compact':'bar';$('bar').textContent=cfg.mode==='bar'?'+':'−';
  $('auto').classList.toggle('active',cfg.auto);$('auto').textContent=cfg.auto?'자동 연동':'수동 보기';
 
  for(const b of document.querySelectorAll('#menu [data-mode]'))b.classList.toggle('active',b.dataset.mode===cfg.mode);
@@ -56,14 +57,18 @@ function render(){
  if(cfg.unknownArea){dest.append(mk('p','현재 구역은 안내 범위 밖이거나 미인식입니다. 위 이름은 마지막 안내예요.','banner'));return;}
  if(cfg.mode==='bar'){if(c.objectives)dest.append(mk('p',next?.description||'이 구역 체크 완료'));return;}
  if(cfg.mode==='compact'){
-   dest.append(mk('p',next?.description||'이 구역 체크 완료','banner'));
-   const nextArea=zones[zones.indexOf(z)+1];
-   if(nextArea){const nextInAct=zones.filter(v=>v.act===nextArea.act);dest.append(mk('p','다음 구역: '+(names[nextArea.act-1][nextInAct.indexOf(nextArea)]||nextArea.name),'hint'));}
-   const hint=next?.layoutTip||z.steps.find(s=>s.layoutTip)?.layoutTip;if(hint&&c.hints)dest.append(mk('p',hint,'hint'));
-   if(next&&c.objectives){const b=mk('button','이 단계 체크');b.onclick=()=>action('done',next.id);dest.append(b);}
+   const hint=next?.layoutTip||z.steps.find(s=>s.layoutTip)?.layoutTip;
+   if(c.objectives&&next){
+     const row=mk('div',null,'mini-goal'), line=mk('p',next.description,'mini-task');
+     line.title=next.description;
+     const check=mk('button','✓');check.title='현재 단계 완료 체크';check.setAttribute('aria-label','현재 단계 완료 체크');check.onclick=()=>action('done',next.id);
+     row.append(line,check);dest.append(row);
+   }else if(c.objectives)dest.append(mk('p','이 구역 체크 완료','mini-task'));
+   if(hint&&c.hints&&!buildVisible){const p=mk('p',hint,'hint mini-hint');p.title=hint;dest.append(p);}
    if(buildVisible)dest.append(buildBox(false));
    return;
  }
+
  const hint=next?.layoutTip||z.steps.find(s=>s.layoutTip)?.layoutTip;
  if(hint&&c.hints)dest.append(mk('p',hint,'banner'));
  const chart=c.map?infoBox(z,cfg.variant[z.id]||'A'):null;if(chart)dest.append(chart);

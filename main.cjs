@@ -18,7 +18,7 @@ function flush(){try{fs.mkdirSync(path.dirname(settings()),{recursive:true});fs.
 const known=id=>zones.some(z=>z.id===id);
 const str=(s,n)=>typeof s==='string'?s.slice(0,n):'';
 let info='로그 파일 연결 안 됨', hotkeys=true;
-function viewState(){const level=observedLevel??cfg.manualLevel;const z=zones.find(z=>z.id===cfg.zone);const build=cfg.buildSource==='starter'?chooseMilestone(level,z?.act||1):cfg.buildSource==='file'?toCard(nativeData,level):null;return {...cfg,buildPath:null,buildFilename:cfg.buildPath?path.basename(cfg.buildPath):'',nativeNotice,level,levelSource:observedLevel!==null?'로그':cfg.manualLevel?'수동':'장 기준',build,info,hotkeys,hotkeyNotice,demo,manualHidden,displays:screen.getAllDisplays().map(d=>({id:String(d.id),label:d.label||'디스플레이',w:d.size.width,h:d.size.height})),display:win?String(screen.getDisplayMatching(win.getBounds()).id):null,width:win?.getBounds().width??365,unknownArea:Boolean(cfg.auto&&log&&info.includes('미인식'))};}
+function viewState(){const level=observedLevel??cfg.manualLevel;const z=zones.find(z=>z.id===cfg.zone);const build=cfg.buildSource==='starter'?chooseMilestone(level,z?.act||1):cfg.buildSource==='file'?toCard(nativeData,level):null;return {...cfg,buildPath:null,buildFilename:cfg.buildPath?path.basename(cfg.buildPath):'',nativeNotice,level,levelSource:observedLevel!==null?'로그':cfg.manualLevel?'수동':'장 기준',build,info,hotkeys,hotkeyNotice,demo,manualHidden,displays:screen.getAllDisplays().map(d=>({id:String(d.id),label:d.label||'디스플레이',w:d.size.width,h:d.size.height})),display:win?String(screen.getDisplayMatching(win.getBounds()).id):null,width:win?.getBounds().width??292,unknownArea:Boolean(cfg.auto&&log&&info.includes('미인식'))};}
 function send(){for(const w of [win,settingsWin])if(w&&!w.isDestroyed())w.webContents.send('state',viewState());}
 function secure(w){w.webContents.setWindowOpenHandler(()=>({action:'deny'}));w.webContents.on('will-navigate',e=>e.preventDefault());}
 const webPreferences={preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true};
@@ -47,7 +47,7 @@ function trayMenu(){if(!tray)return;tray.setContextMenu(Menu.buildFromTemplate([
  {label:'화면 위치 초기화',click:()=>{win.setBounds(startBounds());manualHidden=false;win.showInactive();rememberBounds();send();}},
  {label:'종료',click:()=>app.quit()}
 ]));}
-function startBounds(){const a=screen.getPrimaryDisplay().workArea;return crop({x:a.x+34,y:a.y+120,width:365,height:620},a);}
+function startBounds(){const a=screen.getPrimaryDisplay().workArea;return crop({x:a.x+34,y:a.y+120,width:292,height:200},a);}
 function attachLog(file){
  if(!/^(kakao)?client\.txt$/i.test(path.basename(file||'')))return false;
  try{if(!fs.statSync(file).isFile())return false;}catch{return false;}
@@ -111,7 +111,7 @@ app.whenReady().then(async()=>{
  ipcMain.on('do',async (e,msg)=>{
  const fromSettings=e.sender===settingsWin?.webContents;
  if((e.sender!==win.webContents&&!fromSettings)||!msg||typeof msg.k!=='string')return;
- const prefActions=new Set(['pref','preset','keys','monitor','place','width','reset-appearance','show-hud','hide-hud','reset-placement','character','manual-level','build-source','pick-build']);
+ const prefActions=new Set(['pref','preset','keys','monitor','place','width','reset-appearance','show-hud','hide-hud','reset-placement','character','manual-level','build-source','pick-build','compact-size']);
  if(prefActions.has(msg.k)&&!fromSettings)return;
  const hudOnly=new Set(['fit','drag-start','drag-move','drag-end','zone','variant','done','memo','close','settings']);
  if(hudOnly.has(msg.k)&&fromSettings)return;
@@ -140,6 +140,7 @@ app.whenReady().then(async()=>{
  case 'monitor':{const d=screen.getAllDisplays().find(d=>String(d.id)===v);if(!d)return;monitorId=v;moveHere(d,'top-left');break;}
  case 'place':{if(!['top-left','top-right','bottom-left','bottom-right','center'].includes(v))return;
    const d=screen.getAllDisplays().find(d=>String(d.id)===monitorId)||screen.getDisplayMatching(win.getBounds());moveHere(d,v);break;}
+ case 'compact-size':{const b=win.getBounds();b.width=292;b.height=Math.min(b.height,205);cfg.mode='compact';win.setBounds(crop(b,screen.getDisplayMatching(win.getBounds()).workArea));rememberBounds();break;}
  case 'width':{const b=win.getBounds();b.width=bounded(v,270,790,b.width);win.setBounds(crop(b,screen.getDisplayMatching(win.getBounds()).workArea));rememberBounds();break;}
  case 'reset-appearance':Object.assign(cfg,{mode:defaults.mode,scale:defaults.scale,opacity:defaults.opacity,content:{...defaults.content}});break;
  case 'reset-placement':monitorId=null;win.setBounds(startBounds());rememberBounds();break;
@@ -154,7 +155,7 @@ app.whenReady().then(async()=>{
  case 'done':if(z.steps.some(s=>s.id===v))cfg.done=cfg.done.includes(v)?cfg.done.filter(t=>t!==v):[...cfg.done,v];break;
  case 'memo':if(v&&known(v.id))cfg.memo[v.id]=str(v.text,1200);save();return;
  case 'log': {const r=await dialog.showOpenDialog(fromSettings?settingsWin:win,{title:'PoE2 로그 파일 선택',properties:['openFile'],filters:[{name:'게임 로그',extensions:['txt']}]});if(!r.canceled&&!attachLog(r.filePaths[0]))info='Client.txt 또는 KakaoClient.txt를 골라 주세요';break;}
- case 'fit': {const b=win.getBounds(), area=screen.getDisplayMatching(b).workArea;b.height=bounded(v,76,area.height,b.height); const next=crop(b,area); if(b.height!==win.getBounds().height||b.y!==next.y)win.setBounds(next);return;}
+ case 'fit': {const b=win.getBounds(), area=screen.getDisplayMatching(b).workArea;const cap=cfg.mode==='compact'?218:cfg.mode==='bar'?102:Math.max(220,Math.min(560,Math.round(area.height*.63)));b.height=bounded(v,76,Math.min(cap,area.height),b.height); const next=crop(b,area); if(b.height!==win.getBounds().height||b.y!==next.y)win.setBounds(next);return;}
  case 'drag-start':drag={p:screen.getCursorScreenPoint(),b:win.getBounds(),resize:v==='size'};return;
  case 'drag-move':if(drag){const p=screen.getCursorScreenPoint(),b={...drag.b};if(drag.resize)b.width=bounded(b.width+p.x-drag.p.x,270,790,b.width);else{b.x+=p.x-drag.p.x;b.y+=p.y-drag.p.y;}win.setBounds(crop(b,screen.getDisplayNearestPoint(p).workArea));}return;
  case 'drag-end':drag=null;monitorId=null;rememberBounds();send();return;
