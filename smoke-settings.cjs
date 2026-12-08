@@ -1,0 +1,47 @@
+const fs=require('node:fs'), t=require('node:assert/strict');
+const endpoint=process.env.POE2_TEST_CDP||'http://127.0.0.1:9249';
+async function connect(tab){
+ const w=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{w.onopen=r;w.onerror=j;});
+ let i=0;const handlers=new Map();w.onmessage=e=>{const msg=JSON.parse(e.data),h=handlers.get(msg.id);if(!h)return;handlers.delete(msg.id);if(msg.error)h.j(msg.error);else h.r(msg.result);};
+ const cmd=(method,params={})=>new Promise((r,j)=>{const id=++i;handlers.set(id,{r,j});w.send(JSON.stringify({id,method,params}));});
+ const val=async(expression)=>{const r=await cmd('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
+ const wait=async(e)=>{for(let n=0;n<40;n++){if(await val(e))return;await new Promise(r=>setTimeout(r,65));}t.fail(tab.title+': '+e);};
+ return {cmd,val,wait,w};
+}
+(async()=>{
+ const tabs=await(await fetch(endpoint+'/json/list')).json();
+ const obs=await connect(tabs.find(t=>t.url.endsWith('index.html'))), set=await connect(tabs.find(t=>t.url.endsWith('settings.html')));
+ const click=sel=>'document.querySelector('+JSON.stringify(sel)+').click()';
+ const change=(sel,v,event='change')=>'(()=>{let e=document.querySelector('+JSON.stringify(sel)+');e.value='+JSON.stringify(v)+';e.dispatchEvent(new Event('+JSON.stringify(event)+',{bubbles:true}));})()';
+ await set.wait("document.querySelector('#logStatus').textContent.includes('구역 인식')");
+ await set.val(click('[data-page=guide]'));await set.val(click('[data-preset=standard]'));
+ await obs.wait("document.querySelector('h1')?.textContent.includes('데샤르') && document.querySelector('.map')");
+ await set.val(click('#map'));await obs.wait("!document.querySelector('.map')");await set.val(click('#map'));await obs.wait("document.querySelector('.map')");
+ await set.val(click('[data-preset=minimal]'));await obs.wait("document.querySelector('main').className==='bar'");
+ await set.val(click('[data-preset=standard]'));await obs.wait("document.querySelector('main').className==='detail'");
+ await set.val(click('[data-page=display]'));await set.val(change('#opacity','75','input'));await obs.wait("document.documentElement.style.getPropertyValue('--background')==='0.75'");
+ await set.val(change('#width','410','input'));await set.wait("document.querySelector('#widthValue').textContent==='410 px'");
+ await set.val(click('#locked'));await obs.wait("document.querySelector('#tag').textContent==='투과 잠금'");
+ await set.val(click('#locked'));await obs.wait("document.querySelector('#tag').textContent==='데모'");
+ await set.val(click('#hide'));await set.val(click('#show'));
+ await set.val(click('[data-page=keys]'));await set.val(change('#key-lock','H','input'));await set.val(click('#saveKeys'));await set.wait("document.querySelector('#keyMessage').textContent.includes('겹치지')");
+ await set.val(change('#key-lock','J','input'));await set.val(click('#saveKeys'));await set.wait("document.querySelector('#keyMessage').textContent.includes('Ctrl+Alt+J')");
+ await set.val(click('#defaultKeys'));await set.wait("document.querySelector('#keyMessage').textContent.includes('Ctrl+Alt+T')");
+ const log=process.argv[2];const append=id=>fs.appendFileSync(log,'2026/12/08 13:08:45 922 97ac [DEBUG Client 12] Generating level 25 area "'+id+'" with seed 345\r\n');
+ append('G3_12');await obs.wait("document.querySelector('h1').textContent.includes('코펙')");
+ append('G4_4_1');await obs.wait("document.querySelector('h1').textContent.includes('히네코라')");
+ append('G99_X');await set.wait("document.querySelector('#logStatus').textContent.includes('미인식')");await obs.wait("document.querySelector('h1').textContent.includes('히네코라')");
+ await set.val(click('[data-page=link]'));await set.val(click('#auto'));await obs.wait("document.querySelector('#auto').textContent==='수동 보기'");
+ append('G2_8');await set.wait("document.querySelector('#logStatus').textContent.includes('구역 인식')");await obs.wait("document.querySelector('h1').textContent.includes('히네코라')");
+ await set.val(click('#auto'));await obs.wait("document.querySelector('h1').textContent.includes('데샤르')");
+ await set.val(change('#buildName','TestShadow'));await set.val(change('#manualLevel','17'));
+ await obs.wait("document.querySelector('.build h2')?.textContent.includes('Lv. 17 (수동)')");
+ fs.appendFileSync(log,'2026/12/08 13:08:47 935 bca [INFO Client 12] : Other (Shadow) is now level 29\r\n');
+ await new Promise(r=>setTimeout(r,620));await obs.wait("document.querySelector('.build h2')?.textContent.includes('Lv. 17 (수동)')");
+ fs.appendFileSync(log,'2026/12/08 13:08:47 935 bca [INFO Client 12] : TestShadow (Shadow) is now level 29\r\n');
+ await obs.wait("document.querySelector('.build h2')?.textContent.includes('Lv. 29 (로그)') && document.querySelector('.build').textContent.includes('첫 전직 판단')");
+ const hudPng=await obs.cmd('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/tmp/PoE2-Shadow-Overlay-Build-v0.2.png',Buffer.from(hudPng.data,'base64'));
+ await set.val(click('[data-page=display]'));const img=await set.cmd('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/tmp/PoE2-Shadow-Overlay-Settings-v0.2.png',Buffer.from(img.data,'base64'));
+ console.log('Settings / overlay Electron integration checks passed (2 windows, shortcuts, controls, multi-act synthetic logs, unknown zone, resync)');
+ await set.cmd('Browser.close').catch(()=>{});set.w.close();obs.w.close();
+})().catch(e=>{console.error(e);process.exit(1);});

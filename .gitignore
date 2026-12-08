@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.zip
+.DS_Store
+.env
+.env.*
+settings.json
+demo.json
+Client.txt
+KakaoClient.txt
