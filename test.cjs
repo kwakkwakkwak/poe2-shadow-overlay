@@ -17,3 +17,13 @@ test('level event parser rejects chat, unsupported lines and impossible levels',
 const {validateProfile}=require('./generate-starter.cjs'),profile=require('./starter-profile.json');
 test('creator build release gates reject unsupported claims and disconnected milestone ranges',()=>{a.equal(validateProfile(profile).status,'prelaunch');a.throws(()=>validateProfile({...profile,status:'released'}),/creator source/);const malformed=structuredClone(profile);malformed.milestones[2].from++;a.throws(()=>validateProfile(malformed));});
 test('native preview payload equals current shared profile',()=>{const fs=require('fs');a.deepEqual(JSON.parse(fs.readFileSync('Shadow-Poison-Starter-1.0-preview.build','utf8')),profile.build);});
+const {parseNative,toCard}=require('./native-build.cjs');
+test('native HUD treats absent files as no card, and only displays current-level rows',()=>{
+ const d=parseNative(JSON.stringify({name:'Test Shadow',skills:[{id:'Metadata/Items/Gems/SkillGemShroud',additional_text:'위치 조정',level_interval:[10,21]}],inventory_slots:[{inventory_id:'Boots',level_interval:[1,100],additional_text:'이동속도'}]}));
+ a.equal(toCard(null,14),null);a.deepEqual(toCard(d,null).items,['장비 · 신발 · 이동속도']);a.equal(toCard(d,17).items.length,2);a.equal(toCard(d,25).items.length,1);a.match(toCard(d,2).next,/Lv. 10/);
+});
+test('native parser rejects a fake export and bad level intervals, accepts the shipped preview',()=>{
+ a.throws(()=>parseNative('{"name":"arbitrary document"}'));a.throws(()=>parseNative('{'));
+ const d=parseNative('{"name":"Build","skills":[{"id":"Example","level_interval":[20,12]}]}');a.equal(d.goals.length,0);
+ const fs=require('node:fs');a.ok(parseNative(fs.readFileSync('Shadow-Poison-Starter-1.0-preview.build','utf8')).goals.length>=6);
+});

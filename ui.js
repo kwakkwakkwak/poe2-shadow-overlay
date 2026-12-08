@@ -10,13 +10,13 @@ function infoBox(z,variant){
  const chart=svg('svg',{class:'map',viewBox:'0 0 290 138',role:'img','aria-label':'예시 도식 · 실제 미니맵 아님'});
  const x=variant==='B'||variant==='BR',y=variant==='R'||variant==='BR';
  const group=svg('g',{transform:'translate('+(x?290:0)+' '+(y?138:0)+') scale('+(x?-1:1)+' '+(y?-1:1)+')'});
- const grid=svg('path',{d:'M15 69 H275 M145 12 V126',stroke:'#29444e','stroke-dasharray':'3 5',fill:'none'});
- const track=svg('path',{d:m.shape,stroke:'#67dfc4','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'});
+ const grid=svg('path',{d:'M15 69 H275 M145 12 V126',stroke:'#3e3527','stroke-dasharray':'3 5',fill:'none'});
+ const track=svg('path',{d:m.shape,stroke:'#cfad76','stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'});
  chart.append(grid,group);group.append(track);
  for(const [a,b,label,type] of m.points){
  const cx=x?290-a:a,cy=y?138-b:b;
- const color=type==='reward'?'#ffd38c':type==='boss'?'#ff9a9a':'#67dfc4';
- chart.append(svg('circle',{cx,cy,r:4,fill:color,stroke:'#0b171d','stroke-width':1}));
+ const color=type==='reward'?'#f3dba2':type==='boss'?'#e6948c':'#cfad76';
+ chart.append(svg('circle',{cx,cy,r:4,fill:color,stroke:'#14120f','stroke-width':1}));
  const t=svg('text',{x:Math.min(260,Math.max(30,cx)),y:cy<28?cy+16:cy-8,'text-anchor':'middle'});t.textContent=label;chart.append(t);
  }
  panel.append(chart);
@@ -25,10 +25,14 @@ function infoBox(z,variant){
  panel.append(row,mk('small','예시 도식 · 방향은 화면과 대조해서 직접 선택하세요.','hint'));return panel;
 }
 function buildBox(full){
- const b=cfg.build;if(!b)return null;
- const box=mk('section',null,'build');box.append(mk('h2','빌드 · '+(cfg.level?'Lv. '+cfg.level+' ('+cfg.levelSource+')':cfg.levelSource)+' · '+b.title));
- for(const item of full?b.items:b.items.slice(0,1))box.append(mk('p',item));
- if(full)box.append(mk('small',b.next,'hint'));
+ const b=cfg.build;
+ const box=mk('section',null,'build'), head=mk('div',null,'build-head');
+ head.append(mk('span',b.imported?'빌드 플래너':'쉐도우 가이드','build-kicker'),mk('span',cfg.level?'LV. '+cfg.level+' · '+cfg.levelSource:'레벨 미확인','build-lvl'));
+ box.append(head,mk('h2',b.title));
+ if(b.items.length){const list=mk('ul');for(const item of full?b.items:b.items.slice(0,1))list.append(mk('li',item));box.append(list);}
+ else if(b.description)box.append(mk('p',b.description));
+ else box.append(mk('p','이 파일에 표시할 안내가 없어요. 패시브 트리는 게임에서 확인하세요.','minor'));
+ if(full&&b.next)box.append(mk('small',b.next,'build-next'));
  return box;
 }
 function render(){
@@ -45,8 +49,9 @@ function render(){
  if($('zone').dataset.act!=z.act){$('zone').replaceChildren(...act.map((v,i)=>new Option(names[z.act-1][i]||v.name,v.id)));$('zone').dataset.act=z.act;}
  $('zone').value=z.id;
  const dest=$('route'), scroll=previousZone===z.id?dest.scrollTop:0; previousZone=z.id;dest.replaceChildren();
- const title=mk('h1',(names[z.act-1][index]||z.name)+'  '), map=maps[z.id];
+ const buildVisible=c.build&&cfg.build, title=mk('h1',(names[z.act-1][index]||z.name)+'  '), map=maps[z.id];
  if(cfg.mode==='detail'&&map)title.append(mk('span',map.certainty,'badge'));
+ if(cfg.mode==='detail')dest.append(mk('div', 'ACT '+z.act+'  /  '+String(index+1).padStart(2,'0')+'구역','zone-kicker'));
  dest.append(title);
  if(cfg.unknownArea){dest.append(mk('p','현재 구역은 안내 범위 밖이거나 미인식입니다. 위 이름은 마지막 안내예요.','banner'));return;}
  if(cfg.mode==='bar'){if(c.objectives)dest.append(mk('p',next?.description||'이 구역 체크 완료'));return;}
@@ -56,12 +61,13 @@ function render(){
    if(nextArea){const nextInAct=zones.filter(v=>v.act===nextArea.act);dest.append(mk('p','다음 구역: '+(names[nextArea.act-1][nextInAct.indexOf(nextArea)]||nextArea.name),'hint'));}
    const hint=next?.layoutTip||z.steps.find(s=>s.layoutTip)?.layoutTip;if(hint&&c.hints)dest.append(mk('p',hint,'hint'));
    if(next&&c.objectives){const b=mk('button','이 단계 체크');b.onclick=()=>action('done',next.id);dest.append(b);}
-   if(c.build)dest.append(buildBox(false));
+   if(buildVisible)dest.append(buildBox(false));
    return;
  }
  const hint=next?.layoutTip||z.steps.find(s=>s.layoutTip)?.layoutTip;
  if(hint&&c.hints)dest.append(mk('p',hint,'banner'));
  const chart=c.map?infoBox(z,cfg.variant[z.id]||'A'):null;if(chart)dest.append(chart);
+ if(buildVisible)dest.append(buildBox(true));
  if(c.objectives)dest.append(mk('h2','할 일  '+steps.filter(s=>done.has(s.id)).length+' / '+steps.length));
  for(const s of steps.filter(s=>c.objectives||c.rewards&&s.reward)){
    const label=mk('label',null,'step'), input=mk('input'), wrap=mk('span');input.type='checkbox';input.checked=done.has(s.id);
@@ -73,7 +79,6 @@ function render(){
    if(more&&c.hints)wrap.append(mk('small',more));
    label.append(input,wrap);dest.append(label);
  }
- if(c.build)dest.append(buildBox(true));
  const notes=mk('details');notes.append(mk('summary','구역 메모'));const note=mk('textarea');note.value=cfg.memo[z.id]||'';note.maxLength=1200;note.setAttribute('aria-label','구역 메모');note.oninput=()=>{cfg.memo[z.id]=note.value;action('memo',{id:z.id,text:note.value});};notes.append(note);if(c.memo)dest.append(notes);
  dest.scrollTop=scroll;
 }

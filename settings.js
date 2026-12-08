@@ -12,10 +12,16 @@ function render(s) {
  const select=el('displayId'), displayKey=JSON.stringify(s.displays);
  if(select.dataset.list!==displayKey){select.replaceChildren(...s.displays.map(d=>new Option(d.label+' · '+d.w+'×'+d.h,d.id)));select.dataset.list=displayKey;}
  select.value=s.display;
- if(document.activeElement!==el('buildName'))el('buildName').value=s.buildName||'';if(document.activeElement!==el('manualLevel'))el('manualLevel').value=s.manualLevel||'';el('buildStatus').textContent=s.level?'현재 Lv. '+s.level+' · '+s.levelSource:'현재 레벨 미확인 · 장 기준 추천';el('logStatus').textContent=s.info;el('logFile').textContent=s.log||'지정된 파일 없음';
+ if(document.activeElement!==el('buildName'))el('buildName').value=s.buildName||'';if(document.activeElement!==el('manualLevel'))el('manualLevel').value=s.manualLevel||'';el('buildStatus').textContent=s.level?'현재 Lv. '+s.level+' · '+s.levelSource:s.buildSource==='file'?'현재 레벨 미확인 · 전체 레벨 항목만 표시':'현재 레벨 미확인 · 장 기준 추천';el('logStatus').textContent=s.info;el('logFile').textContent=s.log||'지정된 파일 없음';
  if(!dirty)for(const k of Object.keys(keys))el('key-'+k).value=s.keys[k];
  el('keyMessage').textContent=s.hotkeyNotice||'등록 조합: '+Object.values(s.keys).map(k=>'Ctrl+Alt+'+k).join(' / ');
- el('sample').style.background='rgba(9,20,28,'+s.opacity/100+')';el('sample').style.fontSize=s.scale*.14+'px';
+ const n=s.buildSource==='starter'?'내장 쉐도우 가이드 · '+s.build?.title:s.buildSource==='file'?(s.buildFilename+' · '+(s.build?'연결됨':'길찾기만 표시')):'현재 길찾기만 표시';
+ el('sourceStatus').textContent=s.nativeNotice?n+' / '+s.nativeNotice:n;
+ for(const b of document.querySelectorAll('[data-source]')){const on=b.dataset.source===s.buildSource;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);}
+ el('pickBuild').classList.toggle('on',s.buildSource==='file'&&Boolean(s.build));
+ el('sampleBuild').hidden=!s.build||!s.content.build||s.mode==='bar';
+ el('sampleBuildTitle').textContent=s.build?.title||'';
+ el('sample').style.background='rgba(21,19,15,'+s.opacity/100+')';el('sample').style.fontSize=s.scale*.14+'px';
  el('sampleHint').hidden=!s.content.hints||s.mode==='bar';
  el('sampleMap').hidden=!s.content.map||s.mode!=='detail';
  el('sampleReward').hidden=!s.content.rewards||s.mode!=='detail';
@@ -25,6 +31,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
  for(const [k,n] of Object.entries(keys)){const l=document.createElement('label'),i=document.createElement('input');i.id='key-'+k;i.type='text';i.maxLength=1;i.setAttribute('aria-label',n);i.oninput=()=>{dirty=true;};l.append('Ctrl + Alt · '+n,i);el('keyForm').append(l);}
  document.querySelectorAll('nav button').forEach(b=>{b.onclick=()=>page(b.dataset.page);});page('display');
  document.querySelectorAll('[data-pref]').forEach(e=>e.onchange=()=>act('pref',{k:e.id,value:e.checked}));
+ document.querySelectorAll('[data-source]').forEach(b=>b.onclick=()=>act('build-source',b.dataset.source));el('pickBuild').onclick=()=>act('pick-build');
  document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>act('place',b.dataset.place));
  document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>act('preset',b.dataset.preset));
  for(const k of ['opacity','scale','width'])el(k).oninput=e=>act(k,+e.target.value);
