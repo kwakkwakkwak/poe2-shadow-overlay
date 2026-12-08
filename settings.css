@@ -10,3 +10,4 @@ nav button.on{border-color:#a77e4d;background:linear-gradient(90deg,#543820,#312
 button,select,input[type="text"]{border-radius:5px;background:linear-gradient(#382b20,#282016)}
 #sample{border-color:#795d3c;background:#1a1511}#sampleBuild{border:1px solid #7c5639;border-left:2px solid #b48353;background:#492b208c;padding:.35em .48em;border-radius:4px;color:#f0d1a0}#sampleBuild strong{margin-top:.2em;color:#f0d1a0}#sampleBuild small{color:#d3ab78}
 #manualLevel{border:1px solid #776045;background:#282016}
+#plannerChoice{min-width:0;max-width:67%;text-overflow:ellipsis}

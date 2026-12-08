@@ -1,0 +1,40 @@
+const fs=require('node:fs'), t=require('node:assert/strict');
+const endpoint=process.env.POE2_TEST_CDP||'http://127.0.0.1:9257';
+async function connect(tab){
+ const w=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{w.onopen=r;w.onerror=j;});
+ let i=0;const handlers=new Map();w.onmessage=e=>{const msg=JSON.parse(e.data),h=handlers.get(msg.id);if(!h)return;handlers.delete(msg.id);if(msg.error)h.j(msg.error);else h.r(msg.result);};
+ const cmd=(method,params={})=>new Promise((r,j)=>{const id=++i;handlers.set(id,{r,j});w.send(JSON.stringify({id,method,params}));});
+ const val=async(expression)=>{const r=await cmd('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
+ const wait=async(e)=>{for(let n=0;n<40;n++){if(await val(e))return;await new Promise(r=>setTimeout(r,65));}t.fail(tab.title+': '+e);};
+ return {cmd,val,wait,w};
+}
+(async()=>{
+ const [dir,first,second]=process.argv.slice(2);
+ const path=require('node:path'), workingA=path.join(dir,'Shadow.build'),workingB=path.join(dir,'Titan.build');
+ const tabs=await(await fetch(endpoint+'/json/list')).json();
+ const obs=await connect(tabs.find(t=>t.url.endsWith('index.html'))), set=await connect(tabs.find(t=>t.url.endsWith('settings.html')));
+ const click=sel=>'document.querySelector('+JSON.stringify(sel)+').click()';
+ await set.wait("Boolean(document.querySelector('#plannerChoice'))");
+ await set.val(click('[data-page=buildPage]'));
+ await set.wait("document.querySelector('#sourceStatus').textContent.includes('유효한')");
+ await obs.wait("!document.querySelector('.build') && document.querySelector('h1').textContent.includes('데샤르')");
+ fs.copyFileSync(first,workingA);
+ await set.wait("document.querySelector('#sourceStatus').textContent.includes('자동 연결 · Shadow.build')");
+ await obs.wait("Boolean(document.querySelector('.build'))");
+ fs.copyFileSync(second,workingB);
+ await set.wait("document.querySelector('#sourceStatus').textContent.includes('파일 2개')");
+ await obs.wait("!document.querySelector('.build')");
+ await set.val("(()=>{const s=document.querySelector('#plannerChoice');s.value='Titan.build';s.dispatchEvent(new Event('change',{bubbles:true}));})()");
+ await set.wait("document.querySelector('#sourceStatus').textContent.includes('Titan.build · 연결됨')");
+ await obs.wait("document.querySelector('.build h2')?.textContent==='Titan Warrior'");
+ fs.unlinkSync(workingB);
+ await obs.wait("!document.querySelector('.build')");
+ await set.wait("document.querySelector('#sourceStatus').textContent.includes('선택한 파일을 찾을 수 없어')");
+ await set.val(click('[data-source=auto]'));
+ await set.wait("document.querySelector('#sourceStatus').textContent.includes('자동 연결 · Shadow.build')");
+ await obs.wait("document.querySelector('.build h2')?.textContent.includes('쉐도우')");
+ await set.val(click('[data-source=none]'));
+ await obs.wait("!document.querySelector('.build')");
+ console.log('actual .build fixtures: zero → one(auto) → two(no guess) → explicit choice → missing pinned(will not switch) → auto resumes → off');
+ await set.cmd('Browser.close').catch(()=>{});set.w.close();obs.w.close();
+})().catch(e=>{console.error(e);process.exit(1);});

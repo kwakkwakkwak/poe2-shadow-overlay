@@ -31,3 +31,15 @@ test('documented build rows: passives-only exports, gem strings, support gems an
  const d=parseNative(JSON.stringify({name:'Test documented format',passives:['melee17'],skills:['Metadata/Items/Gems/SkillGemEarthquake',{id:'Metadata/Items/Gems/SkillGemBoneshatter',level_interval:[0,100],additional_text:'<b>{Before}',support_skills:['Metadata/Items/Gems/SupportGemFastForward']}],inventory_slots:[{inventory_id:'Ring',unique_name:"Kalandra's Touch",level_interval:[1,100]}]}));
  const c=toCard(d,20);a.match(c.items.join(' '),/Earthquake/);a.match(c.items.join(' '),/Before \/ 보조: Fast Forward/);a.match(c.items.join(' '),/Kalandra/);a.equal(parseNative('{"name":"Tree","passives":["melee17"]}').goals.length,0);
 });
+const {createScanner,plannerPath}=require('./planner-discovery.cjs');
+test('read-only discovery resolves redirected Documents and ignores malformed and symlink files',()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),d=fs.mkdtempSync(path.join(os.tmpdir(),'redirected documents '));const scan=createScanner();
+ try{
+ const folder=plannerPath(d);a.equal(scan(folder).state,'missing');fs.mkdirSync(folder,{recursive:true});a.equal(scan(folder).state,'empty');
+ fs.writeFileSync(path.join(d,'external.build'),'{"name":"Forbidden neighbor","skills":[]}');fs.symlinkSync(path.join(d,'external.build'),path.join(folder,'alias.build'));
+ fs.writeFileSync(path.join(folder,'malformed.build'),'{bad');
+ fs.writeFileSync(path.join(folder,'One.BUILD'),'{"name":"One","skills":[]}');a.equal(scan(folder).state,'one');a.equal(scan(folder).choices[0].filename,'One.BUILD');
+ fs.writeFileSync(path.join(folder,'Two.build'),'{"name":"Two","passives":[]}');a.equal(scan(folder).state,'many');
+ fs.unlinkSync(path.join(folder,'One.BUILD'));a.equal(scan(folder).choices[0].data.title,'Two');
+ } finally{fs.rmSync(d,{recursive:true,force:true});}
+});

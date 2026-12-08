@@ -7,18 +7,20 @@ if(demo&&process.env.POE2_TEST_DATA)app.setPath('userData',process.env.POE2_TEST
 const hasLock=app.requestSingleInstanceLock(); if(!hasLock)app.quit();
 const {chooseMilestone,parseLevel}=require('./build-guide.cjs');
 const {readNative,toCard}=require('./native-build.cjs');
+const {plannerPath,createScanner}=require('./planner-discovery.cjs');
+const discover=createScanner();let plannerDir=null,plannerScan={state:'missing',choices:[]},scanTime=0;
 let nativeData=null,nativeStamp=null,nativeNotice='';
 let win,settingsWin,tray,focusChild,timer,foreground=null,manualHidden=false,drag,saveTimer,log;
 let observedLevel=null;
 let hotkeyNotice='', monitorId=null, hotkeySet=[], logZone=null;
-let cfg={...normalizePrefs(defaults),zone:zones[0].id,locked:false,buildSource:'none',buildPath:null,buildName:'',manualLevel:null,done:[],memo:{},variant:{},log:null,bounds:null};
+let cfg={...normalizePrefs(defaults),zone:zones[0].id,locked:false,buildSource:'auto',buildPath:null,buildName:'',manualLevel:null,done:[],memo:{},variant:{},log:null,bounds:null};
 const settings=()=>path.join(app.getPath('userData'),demo?'demo.json':'settings.json');
 function save(){ clearTimeout(saveTimer);saveTimer=setTimeout(flush,180);}
 function flush(){try{fs.mkdirSync(path.dirname(settings()),{recursive:true});fs.writeFileSync(settings()+'.tmp',JSON.stringify(cfg));fs.renameSync(settings()+'.tmp',settings());}catch{}}
 const known=id=>zones.some(z=>z.id===id);
 const str=(s,n)=>typeof s==='string'?s.slice(0,n):'';
 let info='로그 파일 연결 안 됨', hotkeys=true;
-function viewState(){const level=observedLevel??cfg.manualLevel;const z=zones.find(z=>z.id===cfg.zone);const build=cfg.buildSource==='starter'?chooseMilestone(level,z?.act||1):cfg.buildSource==='file'?toCard(nativeData,level):null;return {...cfg,buildPath:null,buildFilename:cfg.buildPath?path.basename(cfg.buildPath):'',nativeNotice,level,levelSource:observedLevel!==null?'로그':cfg.manualLevel?'수동':'장 기준',build,info,hotkeys,hotkeyNotice,demo,manualHidden,displays:screen.getAllDisplays().map(d=>({id:String(d.id),label:d.label||'디스플레이',w:d.size.width,h:d.size.height})),display:win?String(screen.getDisplayMatching(win.getBounds()).id):null,width:win?.getBounds().width??292,unknownArea:Boolean(cfg.auto&&log&&info.includes('미인식'))};}
+function viewState(){const level=observedLevel??cfg.manualLevel;const z=zones.find(z=>z.id===cfg.zone);const found=plannerScan.state==='one'?plannerScan.choices[0]:null;const build=cfg.buildSource==='starter'?chooseMilestone(level,z?.act||1):cfg.buildSource==='file'?toCard(nativeData,level):cfg.buildSource==='auto'?toCard(found?.data,level):null;return {...cfg,buildPath:null,buildFilename:cfg.buildSource==='auto'?(found?.filename||''):cfg.buildPath?path.basename(cfg.buildPath):'',plannerDir,plannerState:plannerScan.state,plannerChoices:plannerScan.choices.map(c=>({filename:c.filename,title:c.data.title})),nativeNotice,level,levelSource:observedLevel!==null?'로그':cfg.manualLevel?'수동':'장 기준',build,info,hotkeys,hotkeyNotice,demo,manualHidden,displays:screen.getAllDisplays().map(d=>({id:String(d.id),label:d.label||'디스플레이',w:d.size.width,h:d.size.height})),display:win?String(screen.getDisplayMatching(win.getBounds()).id):null,width:win?.getBounds().width??292,unknownArea:Boolean(cfg.auto&&log&&info.includes('미인식'))};}
 function send(){for(const w of [win,settingsWin])if(w&&!w.isDestroyed())w.webContents.send('state',viewState());}
 function secure(w){w.webContents.setWindowOpenHandler(()=>({action:'deny'}));w.webContents.on('will-navigate',e=>e.preventDefault());}
 const webPreferences={preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true};
@@ -52,6 +54,13 @@ function attachLog(file){
  if(!/^(kakao)?client\.txt$/i.test(path.basename(file||'')))return false;
  try{if(!fs.statSync(file).isFile())return false;}catch{return false;}
  cfg.log=file;logZone=null;observedLevel=null;log={file,offset:null,rest:'',decoder:new StringDecoder('utf8'),key:null}; info='로그 연결 · '+path.basename(file);send();save();return true;
+}
+function scanPlanner(force=false){
+ if(!force&&cfg.buildSource!=='auto'&&!settingsWin)return;
+ const t=Date.now();if(!force&&t-scanTime<1600)return;scanTime=t;
+ const next=discover(plannerDir), old=plannerScan;
+ plannerScan=next;
+ if(next.state!==old.state||next.choices.length!==old.choices.length||next.choices.some((x,i)=>x!==old.choices[i]))send();
 }
 function refreshBuild(){
  if(cfg.buildSource!=='file'||!cfg.buildPath)return;
@@ -100,8 +109,9 @@ app.whenReady().then(async()=>{
  try{cfg={...cfg,...JSON.parse(fs.readFileSync(settings(),'utf8'))};}catch{}
  cfg={...cfg,...normalizePrefs(cfg)};
  if(!known(cfg.zone))cfg.zone=zones[0].id;
- if(!['none','starter','file'].includes(cfg.buildSource)||cfg.buildSource==='file'&&typeof cfg.buildPath!=='string')switchBuild('none');
+ if(!['auto','none','starter','file'].includes(cfg.buildSource)||cfg.buildSource==='file'&&typeof cfg.buildPath!=='string')switchBuild('none');
  if(demo)cfg.zone='g2_8';
+ try{plannerDir=demo&&process.env.POE2_TEST_DOCUMENTS?plannerPath(process.env.POE2_TEST_DOCUMENTS):process.platform==='win32'?plannerPath(app.getPath('documents')):null;}catch{}
  win=new BrowserWindow({...(cfg.bounds?crop(cfg.bounds,screen.getDisplayMatching(cfg.bounds).workArea):startBounds()),show:false,frame:false,transparent:true,resizable:false,alwaysOnTop:cfg.alwaysOnTop,skipTaskbar:!demo,webPreferences});
  secure(win);win.on('close',()=>{cfg.bounds=win.getBounds();flush();});
  try{tray=new Tray(nativeImage.createFromDataURL('data:image/png;base64,'+fs.readFileSync(path.join(__dirname,'icon.b64'),'utf8').trim()));tray.setToolTip('PoE2 쉐도우 액트 가이드');tray.on('click',openSettings);trayMenu();}catch{}
@@ -111,7 +121,7 @@ app.whenReady().then(async()=>{
  ipcMain.on('do',async (e,msg)=>{
  const fromSettings=e.sender===settingsWin?.webContents;
  if((e.sender!==win.webContents&&!fromSettings)||!msg||typeof msg.k!=='string')return;
- const prefActions=new Set(['pref','preset','keys','monitor','place','width','reset-appearance','show-hud','hide-hud','reset-placement','character','manual-level','build-source','pick-build','compact-size']);
+ const prefActions=new Set(['pref','preset','keys','monitor','place','width','reset-appearance','show-hud','hide-hud','reset-placement','character','manual-level','build-source','pick-build','compact-size','planner-choice','rescan-builds']);
  if(prefActions.has(msg.k)&&!fromSettings)return;
  const hudOnly=new Set(['fit','drag-start','drag-move','drag-end','zone','variant','done','memo','close','settings']);
  if(hudOnly.has(msg.k)&&fromSettings)return;
@@ -125,11 +135,16 @@ app.whenReady().then(async()=>{
    else if(Object.hasOwn(defaults.content,v.k)&&typeof v.value==='boolean')cfg.content[v.k]=v.value;
    else return;
    visuals();break;}
- case 'build-source':if(!['none','starter'].includes(v))return;switchBuild(v);break;
+ case 'build-source':if(!['auto','none','starter'].includes(v))return;switchBuild(v);if(v==='auto')scanPlanner(true);break;
+ case 'rescan-builds':scanPlanner(true);return;
+ case 'planner-choice':{
+   const target=plannerScan.choices.find(c=>c.filename===v);if(!target)return;
+   switchBuild('file');cfg.buildPath=target.filepath;refreshBuild();break;}
+
  case 'pick-build':{
    let b;
    if(demo&&process.env.POE2_TEST_BUILD){b=process.env.POE2_TEST_BUILD;}
-   else {const r=await dialog.showOpenDialog(settingsWin,{title:'PoE2 빌드 플래너 파일 열기',properties:['openFile'],filters:[{name:'PoE2 빌드 플래너',extensions:['build']}]});if(!r.canceled)b=r.filePaths[0];}
+   else {const r=await dialog.showOpenDialog(settingsWin,{title:'PoE2 빌드 플래너 파일 열기',defaultPath:plannerDir||undefined,properties:['openFile'],filters:[{name:'PoE2 빌드 플래너',extensions:['build']}]});if(!r.canceled)b=r.filePaths[0];}
    if(!b)return;
    try{readNative(b);cfg.buildPath=b;cfg.buildSource='file';nativeStamp=null;refreshBuild();}catch{nativeNotice='이 파일을 읽을 수 없어요. 기존 선택을 유지합니다.';}break;}
  case 'character':cfg.buildName=str(v,55).trim();observedLevel=null;break;
@@ -165,7 +180,7 @@ app.whenReady().then(async()=>{
  });
  await win.loadFile('index.html');applyLock();if(!demo){if(cfg.log)attachLog(cfg.log);if(!log&&process.platform==='win32')autoFind();observeForeground();}
  const fixture=demo&&process.argv.find(a=>a.startsWith('--demo-log='));if(fixture)attachLog(fixture.slice('--demo-log='.length));
- refreshBuild();timer=setInterval(()=>{poll();refreshBuild();},450);
+ scanPlanner(true);refreshBuild();timer=setInterval(()=>{poll();scanPlanner();refreshBuild();},450);
  for(const ev of ['display-removed','display-metrics-changed','display-added'])screen.on(ev,()=>{if(!win||win.isDestroyed())return;const b=win.getBounds();win.setBounds(crop(b,screen.getDisplayMatching(b).workArea));rememberBounds();send();});
  if(process.argv.includes('--settings')||!cfg.log&&!demo)openSettings();
  show();
