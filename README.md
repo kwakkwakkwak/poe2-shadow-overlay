@@ -13,3 +13,5 @@
 - 가이드 참고: https://mobalytics.gg/poe-2/guides/campaign-layout-act-1 (그리고 Act 2–4), https://github.com/Hindukash/poe2-leveling-overlay (로그 구조/구역 식별자 참고), https://github.com/german2339/poe2_act1_4_overlay/releases/tag/v8.9.2 (조작과 도식 UI 참고). 별도 앱의 코드와 도식은 새로 구현했습니다.
 비교 및 출처: BENCHMARK.md
 개발: npm ci → npm test → npm start -- --demo → npm run pack:windows
+
+냥현이 기반 빌드 갱신 기준: [STARTER-UPDATES.md](STARTER-UPDATES.md).
