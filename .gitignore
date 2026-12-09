@@ -8,3 +8,6 @@ settings.json
 demo.json
 Client.txt
 KakaoClient.txt
+
+# Ignore a linked dependency folder as well as a regular directory.
+/node_modules
