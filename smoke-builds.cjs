@@ -20,13 +20,13 @@ async function connect(tab){
  await set.wait("Boolean(document.querySelector('#pickBuild'))");
  await set.val(click('[data-page=buildPage]'));await set.val(change('#manualLevel','29'));
  await set.val(click('#pickBuild'));
- await obs.wait("document.querySelector('.build h2')?.textContent.includes('쉐도우 독 단검') && document.querySelector('.build-lvl')?.textContent.includes('29') && window.innerHeight<218");
+ await obs.wait("document.querySelector('.build h2')?.textContent.includes('쉐도우 덫 스타터') && document.querySelector('.build-lvl')?.textContent.includes('29') && window.innerHeight<218");
  const compact=await obs.val("[window.innerWidth,window.innerHeight]");
  t.ok(!await obs.val("Boolean(document.querySelector('.map'))"));
  const i1=await obs.cmd('Page.captureScreenshot',{format:'png'});fs.writeFileSync(outDir+'/PoE2-Compact-Actual-Build-v0.3.1.png',Buffer.from(i1.data,'base64'));
  await obs.val(click('#density'));await obs.wait("document.querySelector('main').className==='detail' && Boolean(document.querySelector('.map')) && window.innerHeight>400");
  const detail=await obs.val("[window.innerWidth,window.innerHeight]");
- t.ok(await obs.val("document.querySelector('.build').textContent.includes('Shroud') && document.querySelector('.build').textContent.includes('신발')"));
+ t.ok(await obs.val("document.querySelector('.build').textContent.includes('연막') && document.querySelector('.build').textContent.includes('신발')"));
  t.ok(detail[1]>compact[1]+190);t.equal(detail[0],compact[0]);
  const i2=await obs.cmd('Page.captureScreenshot',{format:'png'});fs.writeFileSync(outDir+'/PoE2-Detail-Actual-Build-v0.3.1.png',Buffer.from(i2.data,'base64'));
  // Hot reload of the same selected .build path should pick up a genuine published export.

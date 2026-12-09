@@ -1,0 +1,71 @@
+{
+  "name": "냥현이 쉐도우 덫 스타터 · 1.0 사전판",
+  "author": "루멘 · 기준 냥현이",
+  "link": "https://claude.ai/artifact/WY4ZEaBmi8zpkQL4NNhXkg",
+  "description": "냥현이 액트 1~4 공개 자료집 기반. 초반 맹독 타격과 덫을 함께 쓰고 충격파 덫 확보 후 덫 중심으로 전환. ID 검증 전 스킬과 보조 젬은 안내 문구로만 표시했습니다. 패시브·전직·실제 1.0 게임 가져오기 미검증.",
+  "skills": [
+    {
+      "id": "Metadata/Items/Gems/SkillGemShroud",
+      "name": "연막",
+      "additional_text": "덫을 놓기 전 은신과 위치 조정에 사용. 해금·실전은 게임에서 확인."
+    }
+  ],
+  "inventory_slots": [
+    {
+      "inventory_id": "Weapon1",
+      "level_interval": [
+        1,
+        5
+      ],
+      "additional_text": "단검: 맹독 타격. 덫을 먼저 깔고 접근해 공격."
+    },
+    {
+      "inventory_id": "Weapon1",
+      "level_interval": [
+        6,
+        100
+      ],
+      "additional_text": "충격파 덫을 갖추면 덫 중심. 동결 덫으로 얼린 뒤 충격파 덫. 아직 없으면 맹독 타격 유지."
+    },
+    {
+      "inventory_id": "Weapon2",
+      "level_interval": [
+        1,
+        100
+      ],
+      "additional_text": "파편 덫은 무기 스킬. 덫 무기에서 피해·덫 스킬 레벨을 확인."
+    },
+    {
+      "inventory_id": "Boots",
+      "level_interval": [
+        1,
+        100
+      ],
+      "additional_text": "이동속도 우선."
+    },
+    {
+      "inventory_id": "Ring",
+      "level_interval": [
+        1,
+        100
+      ],
+      "additional_text": "공격 추가 피해, 부족한 저항, 생명력."
+    },
+    {
+      "inventory_id": "Gloves",
+      "level_interval": [
+        1,
+        100
+      ],
+      "additional_text": "공격 추가 피해, 생명력, 저항."
+    },
+    {
+      "inventory_id": "BodyArmour",
+      "level_interval": [
+        1,
+        100
+      ],
+      "additional_text": "생명력·저항 우선."
+    }
+  ]
+}

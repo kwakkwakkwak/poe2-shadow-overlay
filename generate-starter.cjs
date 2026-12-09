@@ -22,7 +22,7 @@ function validateProfile(p){
  assert.ok(Array.isArray(b.inventory_slots)&&b.inventory_slots.every(x=>requiredSlots.has(x.inventory_id)&&Array.isArray(x.level_interval)&&x.level_interval.length===2&&x.level_interval.every(n=>Number.isInteger(n)&&n>=1&&n<=100)&&x.level_interval[0]<=x.level_interval[1]&&text(x.additional_text)));
  return p;
 }
-const profilePath=path.join(__dirname,'starter-profile.json'), target=path.join(__dirname,'Shadow-Poison-Starter-1.0-preview.build');
+const profilePath=path.join(__dirname,'starter-profile.json'), target=path.join(__dirname,'Nyanghyun-Shadow-Trap-1.0-preview.build');
 const format=x=>JSON.stringify(x,null,2)+'\n';
 if(require.main===module){
  try{

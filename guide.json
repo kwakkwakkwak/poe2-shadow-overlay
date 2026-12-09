@@ -25,7 +25,7 @@
           "type": "npc_quest",
           "zone": "clearfell encampment",
           "zoneId": "g1_town",
-          "description": "Renly 보상: 첫 절단 스킬 젬은 Viper Strike 우선. 다음 젬은 Shroud 또는 Freezing Trap."
+          "description": "렌리 보상: 첫 미가공 젬은 맹독 타격. 다음 젬은 동결 덫을 확인."
         },
         {
           "id": "shadow-a1-04",
@@ -96,7 +96,7 @@
           "type": "navigation",
           "zone": "clearfell encampment",
           "zoneId": "g1_town",
-          "description": "Renly 대화 후 웨이포인트로 Grelwood 복귀.",
+          "description": "렌리와 대화 후 그렐우드로 복귀. 1.0에서는 클리어펠에서 두건 쓴 자를 치료한 뒤 렌리에게 말하면 대장간 찾기를 받습니다.",
           "nextZoneId": "g1_4"
         },
         {
@@ -266,7 +266,7 @@
           "type": "quest",
           "zone": "ogham farmlands",
           "zoneId": "g1_13_1",
-          "description": "오두막에서 Una의 류트를 회수. Pestilent Volley를 배웠다면 독 부여 뒤 확산에 사용."
+          "description": "오두막에서 우나의 류트를 회수."
         },
         {
           "id": "shadow-a1-34",
@@ -282,7 +282,7 @@
           "type": "kill_boss",
           "zone": "ogham village",
           "zoneId": "g1_13_2",
-          "description": "오른쪽 벽을 타고 위쪽으로. 도구가 필요하면 체크포인트 옆 방 확인.",
+          "description": "오른쪽 벽을 따라 처형자 쪽으로. 대장간 찾기는 체크포인트 옆 방에서 대장간 도구를 확인.",
           "layoutTip": "[오른쪽 벽] 입구에서 오른쪽 벽을 타고 위쪽으로 가면 Executioner 쪽. 대장간 도구는 체크포인트 옆 방 확인. 보스로 가는 길에 못 찾으면 웨이포인트에서 왼쪽 벽을 따라 아래쪽으로 확인."
         },
         {
@@ -452,7 +452,7 @@
           "zoneId": "g2_3",
           "zone": "The Halani Gates",
           "type": "town",
-          "description": "카라반에서 Zarka·Asala와 이야기. 첫 전직은 단검 우세면 Assassin 후보. 세케마 시험은 필요할 때 사막 지도에서 따로 들르기.",
+          "description": "카라반에서 자르카·아살라와 대화. 세케마 시험은 필요할 때 사막 지도에서 따로 들르기. 전직 순서는 출시 실전 확인 전까지 참고만.",
           "nextZoneId": "g2_town"
         },
         {
@@ -1277,7 +1277,7 @@
           "zoneId": "g4_11_2",
           "zone": "Heart Of The Tribe",
           "type": "town",
-          "description": "Kingsmarch 귀환. 다음 장/막간 안내가 떠도 이 가이드는 4장에서 종료.",
+          "description": "킹스마치로 귀환. 1.0에서는 5장으로 이어지며 오버레이 가이드는 4장에서 종료.",
           "nextZoneId": "g4_town"
         }
       ]

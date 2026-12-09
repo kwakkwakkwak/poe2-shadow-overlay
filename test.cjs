@@ -12,11 +12,11 @@ test('shortcut collisions and invalid key formatting rejected',()=>{a.equal(norm
 test('placement anchors handle a secondary display negative origin',()=>{const area={x:-1600,y:-80,width:1600,height:900};const b={x:2,y:2,width:400,height:400};a.deepEqual(anchored(area,b,'bottom-right'),{x:-418,y:402,width:400,height:400});});
 test('presets keep reward mode independent of general tasks',()=>{a.equal(presets.rewards.content.rewards,true);a.equal(presets.rewards.content.objectives,false);a.equal(presets.minimal.mode,'bar');});
 const {chooseMilestone,parseLevel}=require('./build-guide.cjs');
-test('level recommendations follow level, fall back to the current act',()=>{a.match(chooseMilestone(10,4).title,/첫 보스/);a.match(chooseMilestone(29,1).title,/전직/);a.match(chooseMilestone(null,4).title,/후반/);for(let i=1;i<=100;i++)a.ok(chooseMilestone(i,1));});
+test('level recommendations follow level, fall back to the current act',()=>{a.match(chooseMilestone(10,4).title,/첫 보스/);a.match(chooseMilestone(29,1).title,/덫 보조 젬/);a.match(chooseMilestone(null,4).title,/후반/);for(let i=1;i<=100;i++)a.ok(chooseMilestone(i,1));});
 test('level event parser rejects chat, unsupported lines and impossible levels',()=>{a.deepEqual(parseLevel('[INFO Client 12] : TestShadow (Shadow) is now level 29'),{name:'TestShadow',level:29});a.equal(parseLevel('[INFO Client 12] #Someone: TestShadow (Shadow) is now level 29'),null);a.equal(parseLevel('[INFO Client 12] : TestShadow (Shadow) is now level 101'),null);});
 const {validateProfile}=require('./generate-starter.cjs'),profile=require('./starter-profile.json');
-test('creator build release gates reject unsupported claims and disconnected milestone ranges',()=>{a.equal(validateProfile(profile).status,'prelaunch');a.throws(()=>validateProfile({...profile,status:'released'}),/creator source/);const malformed=structuredClone(profile);malformed.milestones[2].from++;a.throws(()=>validateProfile(malformed));});
-test('native preview payload equals current shared profile',()=>{const fs=require('fs');a.deepEqual(JSON.parse(fs.readFileSync('Shadow-Poison-Starter-1.0-preview.build','utf8')),profile.build);});
+test('creator build release gates reject unsupported claims and disconnected milestone ranges',()=>{a.equal(validateProfile(profile).status,'creator-draft');a.throws(()=>validateProfile({...profile,status:'released'}),/Native import/);const malformed=structuredClone(profile);malformed.milestones[2].from++;a.throws(()=>validateProfile(malformed));});
+test('native preview payload equals current shared profile',()=>{const fs=require('fs');a.deepEqual(JSON.parse(fs.readFileSync('Nyanghyun-Shadow-Trap-1.0-preview.build','utf8')),profile.build);});
 const {parseNative,toCard}=require('./native-build.cjs');
 test('native HUD treats absent files as no card, and only displays current-level rows',()=>{
  const d=parseNative(JSON.stringify({name:'Test Shadow',skills:[{id:'Metadata/Items/Gems/SkillGemShroud',additional_text:'위치 조정',level_interval:[10,21]}],inventory_slots:[{inventory_id:'Boots',level_interval:[1,100],additional_text:'이동속도'}]}));
@@ -25,7 +25,7 @@ test('native HUD treats absent files as no card, and only displays current-level
 test('native parser rejects a fake export and bad level intervals, accepts the shipped preview',()=>{
  a.throws(()=>parseNative('{"name":"arbitrary document"}'));a.throws(()=>parseNative('{'));
  const d=parseNative('{"name":"Build","skills":[{"id":"Example","level_interval":[20,12]}]}');a.equal(d.goals.length,0);
- const fs=require('node:fs');a.ok(parseNative(fs.readFileSync('Shadow-Poison-Starter-1.0-preview.build','utf8')).goals.length>=6);
+ const fs=require('node:fs');a.ok(parseNative(fs.readFileSync('Nyanghyun-Shadow-Trap-1.0-preview.build','utf8')).goals.length>=6);
 });
 test('documented build rows: passives-only exports, gem strings, support gems and zero-based level range',()=>{
  const d=parseNative(JSON.stringify({name:'Test documented format',passives:['melee17'],skills:['Metadata/Items/Gems/SkillGemEarthquake',{id:'Metadata/Items/Gems/SkillGemBoneshatter',level_interval:[0,100],additional_text:'<b>{Before}',support_skills:['Metadata/Items/Gems/SupportGemFastForward']}],inventory_slots:[{inventory_id:'Ring',unique_name:"Kalandra's Touch",level_interval:[1,100]}]}));
@@ -42,4 +42,16 @@ test('read-only discovery resolves redirected Documents and ignores malformed an
  fs.writeFileSync(path.join(folder,'Two.build'),'{"name":"Two","passives":[]}');a.equal(scan(folder).state,'many');
  fs.unlinkSync(path.join(folder,'One.BUILD'));a.equal(scan(folder).choices[0].data.title,'Two');
  } finally{fs.rmSync(d,{recursive:true,force:true});}
+});
+
+test('published prelaunch source switches from dagger + traps to Concussive Trap without inventing native IDs',()=>{
+ const start=chooseMilestone(5,1), transition=chooseMilestone(6,1);
+ a.match(start.items.join(' '),/맹독 타격/);
+ a.match(transition.items.join(' '),/동결 덫.*충격파 덫/);
+ a.deepEqual(profile.build.skills.map(x=>x.id),['Metadata/Items/Gems/SkillGemShroud']);
+ a.equal(profile.build.ascendancy,undefined);a.equal(profile.build.passives,undefined);
+ a.match(toCard(parseNative(JSON.stringify(profile.build)),6).items.join(' '),/충격파 덫/);
+ const steps=zones.flatMap(z=>z.steps);
+ a.match(steps.find(s=>s.id==='shadow-a1-12').description,/치료한 뒤 렌리/);
+ a.match(steps.find(s=>s.id==='ko-shadow-a4-39').description,/4장에서 종료/);
 });

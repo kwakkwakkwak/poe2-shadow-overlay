@@ -43,7 +43,7 @@ async function connect(tab){
  fs.appendFileSync(log,'2026/12/08 13:08:47 935 bca [INFO Client 12] : Other (Shadow) is now level 29\r\n');
  await new Promise(r=>setTimeout(r,620));await obs.wait("document.querySelector('.build-lvl')?.textContent.includes('LV. 17 · 수동')");
  fs.appendFileSync(log,'2026/12/08 13:08:47 935 bca [INFO Client 12] : TestShadow (Shadow) is now level 29\r\n');
- await obs.wait("document.querySelector('.build-lvl')?.textContent.includes('LV. 29 · 로그') && document.querySelector('.build').textContent.includes('첫 전직 판단')");
+ await obs.wait("document.querySelector('.build-lvl')?.textContent.includes('LV. 29 · 로그') && document.querySelector('.build').textContent.includes('액트 2 · 덫 보조 젬 갱신')");
  await set.val(click('#pickBuild'));await obs.wait("document.querySelector('.build-kicker')?.textContent==='빌드 플래너' && document.querySelector('.build').textContent.includes('보스전에 위치 조정')");
  const hudPng=await obs.cmd('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/tmp/PoE2-With-Build-v0.3.png',Buffer.from(hudPng.data,'base64'));
  const shot=await set.cmd('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/tmp/PoE2-Settings-v0.3.png',Buffer.from(shot.data,'base64'));
