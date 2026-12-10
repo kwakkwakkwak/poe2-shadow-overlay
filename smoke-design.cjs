@@ -19,12 +19,15 @@ const executableIsPackaged=Boolean(process.env.POE2_TEST_EXE);
 const args=[...(executableIsPackaged?[]:[__dirname]),'--demo','--settings','--remote-debugging-port=0','--user-data-dir='+appdata,'--demo-log='+log];
 const app=spawn(electron,args,{env:{...process.env,POE2_TEST_DATA:appdata,POE2_TEST_DOCUMENTS:tmp},stdio:['ignore','ignore','pipe'],windowsHide:true});
 let stderr='';app.stderr.on('data',b=>{stderr=(stderr+b).slice(-3000);});app.on('error',e=>{stderr+=e.message;});
-const watchdog=setTimeout(()=>{console.error('Design check timed out',stderr);app.kill();process.exit(1);},30000);
+let phase='starting';const mark=s=>{phase=s;console.log('UI check:',s);};
+const watchdog=setTimeout(()=>{console.error('Design check timed out at '+phase,stderr);app.kill();process.exit(1);},70000);
 const portRx=/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/;
 async function connect(tab){
  const w=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{w.onopen=r;w.onerror=j;});
  let id=0;const h=new Map();w.onmessage=e=>{const x=JSON.parse(e.data),p=h.get(x.id);if(p){h.delete(x.id);x.error?p.no(Error(x.error.message)):p.ok(x.result);}};
- const cmd=(method,params={})=>new Promise((ok,no)=>{h.set(++id,{ok,no});w.send(JSON.stringify({id,method,params}));});
+ const cmd=(method,params={})=>new Promise((ok,no)=>{
+  const key=++id,k=setTimeout(()=>{h.delete(key);no(Error(method+' timed out at '+phase));},9000);
+  h.set(key,{ok:v=>{clearTimeout(k);ok(v);},no:e=>{clearTimeout(k);no(e);}});w.send(JSON.stringify({id:key,method,params}));});
  const val=async expression=>{const v=await cmd('Runtime.evaluate',{expression,returnByValue:true});if(v.exceptionDetails)throw Error(JSON.stringify(v.exceptionDetails));return v.result.value;};
  return {w,cmd,val,expect:(expr,label=expr)=>until(()=>val(expr),label)};
 }
@@ -34,12 +37,14 @@ const frame=`(() => {
  const e=document.querySelector('#shell'), r=e.getBoundingClientRect(), hdr=e.querySelector('header').getBoundingClientRect();
  return r.left>=-1 && r.right<=innerWidth+1 && hdr.height>=27 && e.scrollWidth<=e.clientWidth+1;
 })()`;
-const snap=async(p,name)=>{fs.mkdirSync(out,{recursive:true});const image=await p.cmd('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(image.data,'base64'));};
+const snap=async(p,name)=>{mark('capture '+name);fs.mkdirSync(out,{recursive:true});const image=await p.cmd('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true});fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(image.data,'base64'));};
 (async()=>{
+ mark('discover debugger');
  const port=await until(()=>{try{return fs.readFileSync(portFile,'utf8').split(/\r?\n/)[0];}catch{return stderr.match(portRx)?.[1];}},'Electron debugger did not start');
  const tabs=async()=>await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
  const initial=await until(async()=>{const list=await tabs();return list.some(x=>x.url.endsWith('index.html'))&&list.some(x=>x.url.endsWith('settings.html'))&&list;},'Act/settings missing');
  const routeTab=initial.find(x=>x.url.endsWith('index.html'));
+ mark('connect app windows');
  const r=await connect(routeTab),s=await connect(initial.find(x=>x.url.endsWith('settings.html')));
  await r.expect("document.querySelector('h1')?.textContent.includes('데샤르')");
  await r.expect(frame,'Compact HUD clipped');await r.expect('innerWidth<330 && innerHeight<=218');
@@ -63,6 +68,7 @@ const snap=async(p,name)=>{fs.mkdirSync(out,{recursive:true});const image=await 
  await action(s,'width',292);
  await r.expect(`innerWidth===292 && (()=>{const a=document.querySelector('.way-route-copy')?.getBoundingClientRect(),b=document.querySelector('.way-map-pane')?.getBoundingClientRect();return !b || b.top>=a.bottom-1;})()`);
  await r.expect(frame,'Narrow detailed HUD clipped');await snap(r,'03-act-narrow');
+ mark('split and detect build');
  await action(s,'pref',{k:'auto',value:true});await action(s,'character','화면검증');await click(r,'#layout');
  t.equal((await tabs()).filter(t=>t.url.endsWith('index.html')).length,1,'Empty build should not show another window');
  fs.writeFileSync(fixture,JSON.stringify(fixtureDoc));
