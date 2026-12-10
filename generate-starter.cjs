@@ -27,7 +27,7 @@ const format=x=>JSON.stringify(x,null,2)+'\n';
 if(require.main===module){
  try{
   const p=validateProfile(JSON.parse(fs.readFileSync(profilePath,'utf8')));
-  if(process.argv.includes('--check'))assert.equal(fs.readFileSync(target,'utf8'),format(p.build),'Run npm run starter:generate');
+  if(process.argv.includes('--check'))assert.equal(fs.readFileSync(target,'utf8').replace(/\r\n/g,'\n'),format(p.build),'Run npm run starter:generate');
   else {fs.writeFileSync(target+'.tmp',format(p.build));fs.renameSync(target+'.tmp',target);}
   console.log('Starter '+p.version+' / '+p.status+': the native file and HUD milestones share one profile. This is a local validation, not a live PoE2 import test.');
  }catch(e){console.error(e.message);process.exitCode=1;}
