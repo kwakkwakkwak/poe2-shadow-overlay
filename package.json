@@ -1,18 +1,19 @@
 {
   "name": "poe2-shadow-overlay",
   "productName": "PoE2 Shadow Overlay",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
     "test": "node --test test.cjs",
-    "pack:windows": "electron-packager . PoE2ShadowOverlay --platform=win32 --arch=x64 --out=dist --ignore='^/dist($|/)' --ignore=zip$ --overwrite --asar --ignore='^/node_modules($|/)'",
+    "pack:windows": "electron-packager . PoE2ShadowOverlay --platform=win32 --arch=x64 --out=dist --ignore=\"^/(dist|test-artifacts|\\.github|node_modules)($|/)\" --ignore=zip$ --overwrite --asar",
     "starter:check": "node generate-starter.cjs --check",
-    "starter:generate": "node generate-starter.cjs"
+    "starter:generate": "node generate-starter.cjs",
+    "test:design": "node smoke-design.cjs"
   },
   "devDependencies": {
-    "electron": "45.6.1",
-    "@electron/packager": "20.3.1"
+    "@electron/packager": "20.3.1",
+    "electron": "45.6.1"
   }
 }

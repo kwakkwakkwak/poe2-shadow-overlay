@@ -32,7 +32,7 @@ function render(s) {
  el('pickBuild').classList.toggle('on',s.buildSource==='file'&&Boolean(s.build));
  el('sampleBuild').hidden=!s.build||!s.content.build||s.mode==='bar';
  el('sampleBuildTitle').textContent=s.build?.title||'';
- el('sample').style.background='rgba(21,19,15,'+s.opacity/100+')';el('sample').style.fontSize=s.scale*.14+'px';
+ el('sample').style.background='rgba(45,46,57,'+s.opacity/100+')';el('sample').style.fontSize=s.scale*.14+'px';
  el('sampleHint').hidden=!s.content.hints||s.mode==='bar';
  el('sampleMap').hidden=!s.content.map||s.mode!=='detail';
  el('sampleReward').hidden=!s.content.rewards||s.mode!=='detail';
@@ -49,7 +49,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
  el('mode').onchange=e=>act('mode',e.target.value);
  el('displayId').onchange=e=>act('monitor',e.target.value);
  el('locked').onchange=()=>act('locked');el('buildName').onchange=e=>act('character',e.target.value);el('manualLevel').onchange=e=>act('manual-level',+e.target.value);
- for(const [id,k] of Object.entries({show:'show-hud',hide:'hide-hud',compactSize:'compact-size',resetPlacement:'reset-placement',splitLayout:'layout',resetAppearance:'reset-appearance',pickLog:'log'}))el(id).onclick=()=>act(k);
+ for(const [id,k] of Object.entries({show:'show-hud',hide:'hide-hud',referenceLayout:'reference-layout',compactSize:'compact-size',resetPlacement:'reset-placement',splitLayout:'layout',resetAppearance:'reset-appearance',pickLog:'log'}))el(id).onclick=()=>act(k);
  el('useFubgun').onclick=()=>{el('mobaURL').value='https://mobalytics.gg/poe-2/builds/shadow-league-starter-leveling-guide';el('mobaURL').focus();};
  el('mobaOpen').onclick=()=>act('source-link',el('mobaURL').value);
  el('bundlePick').onclick=()=>act('pick-bundle');

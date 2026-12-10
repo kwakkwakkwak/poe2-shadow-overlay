@@ -3,9 +3,9 @@
   font: 14px "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   background: #17181d;
   color: #eeeced;
-  --mint: #73d9bc;
-  --gold: #ebcb84;
-  --violet: #bd9ff7;
+  --mint: #8fb7e6;
+  --gold: #94b4ff;
+  --violet: #aebfff;
   --sub: #a8a8b2;
   --border: #373843;
 }
@@ -29,11 +29,11 @@ body > aside {
   width: 31px;
   height: 31px;
   border-radius: 7px;
-  border: 1px solid #695a3d;
-  background: #353025;
+  border: 1px solid #536588;
+  background: #303b56;
   font-size: 1.24rem;
 }
-.brand strong { color: #f5efde; letter-spacing: .02em; font-size: .96rem; }
+.brand strong { color: #eef2ff; letter-spacing: .02em; font-size: .96rem; }
 body > aside small { padding-left: 3px; color: var(--sub); font-size: .77rem; }
 body > aside > span { margin-top: auto; color: var(--sub); font: .73rem ui-monospace, monospace; }
 nav { display: grid; gap: 4px; margin-top: 19px; }

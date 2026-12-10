@@ -1,0 +1,36 @@
+name: Overlay regression and design
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 1 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: overlay-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run starter:check
+      - run: npm run pack:windows
+      - run: npm run test:design
+        env:
+          POE2_TEST_EXE: dist/PoE2ShadowOverlay-win32-x64/PoE2ShadowOverlay.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-overlay-screenshots
+          path: test-artifacts/
+          if-no-files-found: ignore
+          retention-days: 14

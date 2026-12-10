@@ -60,7 +60,9 @@ function openSettings(){
 function toggleVisibility(){manualHidden=win.isVisible();show();send();}
 function installKeys(next){
  const defs={lock:()=>{cfg.locked=!cfg.locked;applyLock();save();},hide:toggleVisibility,mode:()=>{cfg.mode=cfg.mode==='detail'?'compact':'detail';send();save();},settings:openSettings};
- const configure=(keys)=>{for(const k of hotkeySet)globalShortcut.unregister(k);hotkeySet=[];for(const [name,fn] of Object.entries(defs)){const binding='CommandOrControl+Alt+'+keys[name];if(globalShortcut.register(binding,fn))hotkeySet.push(binding);}return hotkeySet.length===4;};
+ const configure=(keys)=>{for(const k of hotkeySet)globalShortcut.unregister(k);hotkeySet=[];for(const [name,fn] of Object.entries(defs)){const binding='CommandOrControl+Alt+'+keys[name];if(globalShortcut.register(binding,fn))hotkeySet.push(binding);}const base=hotkeySet.length===4;
+ for(const [binding,fn] of [['Alt+G',toggleVisibility],['F9',openSettings]])if(globalShortcut.register(binding,fn))hotkeySet.push(binding);
+ return base;};
  const good=configure(next);if(!good&&next!==cfg.keys){hotkeys=configure(cfg.keys);hotkeyNotice='다른 프로그램과 단축키가 겹쳐 기존 값으로 되돌렸어요.';return false;}
  hotkeys=good;hotkeyNotice=good?'':'일부 단축키가 등록되지 않았어요. 트레이 또는 다른 키를 사용하세요.';return good;
 }
@@ -163,8 +165,8 @@ app.whenReady().then(async()=>{
  ipcMain.on('do',async (e,msg)=>{
  const panel=panelFor(e),fromSettings=panel==='settings',isBuild=panel==='build',target=isBuild?buildWin:win;
  if(!panel||!msg||typeof msg.k!=='string')return;
- if(isBuild&&!['fit','drag-start','drag-move','drag-end','layout','mode','locked','close','settings'].includes(msg.k))return;
- const prefActions=new Set(['pref','preset','keys','monitor','place','width','reset-appearance','show-hud','hide-hud','reset-placement','character','manual-level','build-source','pick-build','compact-size','planner-choice','rescan-builds','source-link','pick-bundle','bundle-variant']);
+ if(isBuild&&!['fit','drag-start','drag-move','drag-end','layout','mode','locked','close','settings','opacity'].includes(msg.k))return;
+ const prefActions=new Set(['pref','preset','keys','monitor','place','width','reset-appearance','show-hud','hide-hud','reset-placement','character','manual-level','build-source','pick-build','reference-layout','compact-size','planner-choice','rescan-builds','source-link','pick-bundle','bundle-variant']);
  if(prefActions.has(msg.k)&&!fromSettings)return;
  const hudOnly=new Set(['fit','drag-start','drag-move','drag-end','zone','variant','done','memo','close','settings']);
  if(hudOnly.has(msg.k)&&fromSettings)return;
@@ -216,10 +218,19 @@ app.whenReady().then(async()=>{
  case 'monitor':{const d=screen.getAllDisplays().find(d=>String(d.id)===v);if(!d)return;monitorId=v;moveHere(d,'top-left');break;}
  case 'place':{if(!['top-left','top-right','bottom-left','bottom-right','center'].includes(v))return;
    const d=screen.getAllDisplays().find(d=>String(d.id)===monitorId)||screen.getDisplayMatching(win.getBounds());moveHere(d,v);break;}
+ case 'reference-layout':{
+  const b=win.getBounds(), area=screen.getDisplayMatching(b).workArea;
+  cfg.mode='detail';cfg.split=true;cfg.content={...cfg.content,map:true,objectives:true,build:true};
+  b.width=Math.min(650,area.width);win.setBounds(crop(b,area));rememberBounds();break;}
  case 'compact-size':{const b=win.getBounds();b.width=292;b.height=Math.min(b.height,205);cfg.mode='compact';win.setBounds(crop(b,screen.getDisplayMatching(win.getBounds()).workArea));rememberBounds();break;}
  case 'width':{const b=win.getBounds();b.width=bounded(v,270,790,b.width);win.setBounds(crop(b,screen.getDisplayMatching(win.getBounds()).workArea));rememberBounds();break;}
  case 'reset-appearance':Object.assign(cfg,{mode:defaults.mode,scale:defaults.scale,opacity:defaults.opacity,content:{...defaults.content}});break;
  case 'reset-placement':monitorId=null;win.setBounds(startBounds());cfg.buildBounds=null;if(buildWin)buildWin.setBounds(startBuildBounds());rememberBounds();break;
+ case 'finish-zone':{
+  const steps=z.steps.filter(step=>cfg.content.optional||step.type!=='optional');
+  cfg.done=[...new Set([...cfg.done,...steps.map(step=>step.id)])];
+  const next=zones[zones.indexOf(z)+1];if(next)cfg.zone=next.id;
+  break;}
  case 'zone':if(known(v)){cfg.zone=v;cfg.auto=false;}break;
  case 'mode':if(['detail','compact','bar'].includes(v))cfg.mode=v;break;
  case 'opacity':cfg.opacity=bounded(v,25,100,cfg.opacity);break;
@@ -231,7 +242,7 @@ app.whenReady().then(async()=>{
  case 'done':if(z.steps.some(s=>s.id===v))cfg.done=cfg.done.includes(v)?cfg.done.filter(t=>t!==v):[...cfg.done,v];break;
  case 'memo':if(v&&known(v.id))cfg.memo[v.id]=str(v.text,1200);save();return;
  case 'log': {const r=await dialog.showOpenDialog(fromSettings?settingsWin:win,{title:'PoE2 로그 파일 선택',properties:['openFile'],filters:[{name:'게임 로그',extensions:['txt']}]});if(!r.canceled&&!attachLog(r.filePaths[0]))info='Client.txt 또는 KakaoClient.txt를 골라 주세요';break;}
- case 'fit': {const b=target.getBounds(), area=screen.getDisplayMatching(b).workArea;const cap=cfg.mode==='compact'?218:cfg.mode==='bar'?102:Math.max(220,Math.min(560,Math.round(area.height*.63)));b.height=bounded(v,76,Math.min(cap,area.height),b.height); const next=crop(b,area); if(b.height!==target.getBounds().height||b.y!==next.y)target.setBounds(next);return;}
+ case 'fit': {const b=target.getBounds(), area=screen.getDisplayMatching(b).workArea;const cap=cfg.mode==='compact'?218:cfg.mode==='bar'?102:Math.max(220,Math.min(720,Math.round(area.height*.77)));b.height=bounded(v,76,Math.min(cap,area.height),b.height); const next=crop(b,area); if(b.height!==target.getBounds().height||b.y!==next.y)target.setBounds(next);return;}
  case 'drag-start':drag={target,p:screen.getCursorScreenPoint(),b:target.getBounds(),resize:v==='size'};return;
  case 'drag-move':if(drag?.target===target){const p=screen.getCursorScreenPoint(),b={...drag.b};if(drag.resize)b.width=bounded(b.width+p.x-drag.p.x,270,790,b.width);else{b.x+=p.x-drag.p.x;b.y+=p.y-drag.p.y;}target.setBounds(crop(b,screen.getDisplayNearestPoint(p).workArea));}return;
  case 'drag-end':if(drag?.target!==target)return;drag=null;if(isBuild){cfg.buildBounds=target.getBounds();save();}else{monitorId=null;rememberBounds();}send();return;
