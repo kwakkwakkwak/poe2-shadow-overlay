@@ -26,3 +26,9 @@ button.active{background:linear-gradient(#503923,#36291b);border-color:#b98b51;c
 .mini-hint{-webkit-line-clamp:1;color:#d1ad76}.compact .mini-build{margin:.35em 0 0;padding:.27em .42em}.mini-build h2{display:none}.mini-build .build-head{align-items:center}.mini-build ul{list-style:none;padding:0;margin:.13em 0}.mini-build li{font-size:.8em;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mini-build .build-lvl{font-size:.66em;padding:0 .27em}
 #density{font-size:.74em;color:#edc88f}.bar #density{display:none}
 .detail #route{scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#967145 #221910}
+
+.build-panel #menu,.build-panel #bar,button[hidden]{display:none}
+.build-panel #route{padding:.44em .55em}
+.build-panel .build{margin:0}
+.build-panel .keep-title h2{display:block;font-size:.9em;margin:.25em 0}
+.build-panel .mini-build li{white-space:normal}

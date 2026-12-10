@@ -32,10 +32,30 @@ function buildBox(full){
  if(b.items.length){const list=mk('ul');for(const item of full?b.items:b.items.slice(0,1)){const li=mk('li',item);li.title=item;list.append(li);}box.append(list);}
  else if(b.description)box.append(mk('p',b.description));
  else box.append(mk('p','이 파일에 표시할 안내가 없어요. 패시브 트리는 게임에서 확인하세요.','minor'));
+ if(!full&&cfg.panel==='build')box.classList.add('keep-title');
  if(full&&b.next)box.append(mk('small',b.next,'build-next'));
  return box;
 }
 function render(){
+ const panel=cfg.panel==='build';
+ $('shell').classList.toggle('build-panel',panel);
+ $('layout').setAttribute('aria-pressed',String(cfg.split));
+ $('layout').title=cfg.split?'빌드와 액트를 한 창으로 합치기':'빌드와 액트를 두 창으로 나누기';
+ $('layout').classList.toggle('active',cfg.split);
+ $('layout').hidden=panel;
+ $('hudTitle').textContent=panel?'쉐도우 빌드':'망명자의 길';
+ if(panel){
+  $('shell').className=cfg.mode+' build-panel';
+  document.documentElement.style.fontSize=(14*cfg.scale/100)+'px';
+  document.documentElement.style.setProperty('--background',cfg.opacity/100);
+  $('tag').textContent=cfg.locked?'투과 잠금':'BUILD';
+  $('density').dataset.mode=cfg.mode==='detail'?'compact':'detail';
+  $('density').textContent=cfg.mode==='detail'?'간략':'자세히';
+  $('bar').hidden=true;$('status').textContent='액트 창에서 지역 변경 · 헤더를 끌어 이동';
+  const dest=$('route'),scroll=dest.scrollTop;dest.replaceChildren();
+  if(cfg.build)dest.append(buildBox(cfg.mode==='detail'));
+  dest.scrollTop=scroll;return;
+ }
  const z=zones.find(z=>z.id===cfg.zone)||zones[0], act=zones.filter(v=>v.act===z.act), index=act.indexOf(z);
  const done=new Set(cfg.done), c=cfg.content; const steps=z.steps.filter(s=>c.optional||s.type!=='optional'); const next=steps.find(s=>!done.has(s.id));
  $('shell').className=cfg.mode;document.documentElement.style.fontSize=(14*cfg.scale/100)+'px';document.documentElement.style.setProperty('--background',cfg.opacity/100);
@@ -50,7 +70,7 @@ function render(){
  if($('zone').dataset.act!=z.act){$('zone').replaceChildren(...act.map((v,i)=>new Option(names[z.act-1][i]||v.name,v.id)));$('zone').dataset.act=z.act;}
  $('zone').value=z.id;
  const dest=$('route'), scroll=previousZone===z.id?dest.scrollTop:0; previousZone=z.id;dest.replaceChildren();
- const buildVisible=c.build&&cfg.build, title=mk('h1',(names[z.act-1][index]||z.name)+'  '), map=maps[z.id];
+ const buildVisible=c.build&&cfg.build&&!cfg.split, title=mk('h1',(names[z.act-1][index]||z.name)+'  '), map=maps[z.id];
  if(cfg.mode==='detail'&&map)title.append(mk('span',map.certainty,'badge'));
  if(cfg.mode==='detail')dest.append(mk('div', 'ACT '+z.act+'  /  '+String(index+1).padStart(2,'0')+'구역','zone-kicker'));
  dest.append(title);

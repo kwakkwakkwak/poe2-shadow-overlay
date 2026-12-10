@@ -10,18 +10,44 @@ const {readNative,toCard}=require('./native-build.cjs');
 const {plannerPath,createScanner}=require('./planner-discovery.cjs');
 const discover=createScanner();let plannerDir=null,plannerScan={state:'missing',choices:[]},scanTime=0;
 let nativeData=null,nativeStamp=null,nativeNotice='';
-let win,settingsWin,tray,focusChild,timer,foreground=null,manualHidden=false,drag,saveTimer,log;
+let win,buildWin,settingsWin,tray,focusChild,timer,foreground=null,manualHidden=false,drag,saveTimer,log;
 let observedLevel=null;
 let hotkeyNotice='', monitorId=null, hotkeySet=[], logZone=null;
-let cfg={...normalizePrefs(defaults),zone:zones[0].id,locked:false,buildSource:'auto',buildPath:null,buildName:'',manualLevel:null,done:[],memo:{},variant:{},log:null,bounds:null};
+let cfg={...normalizePrefs(defaults),zone:zones[0].id,locked:false,split:false,buildBounds:null,buildSource:'auto',buildPath:null,buildName:'',manualLevel:null,done:[],memo:{},variant:{},log:null,bounds:null};
 const settings=()=>path.join(app.getPath('userData'),demo?'demo.json':'settings.json');
 function save(){ clearTimeout(saveTimer);saveTimer=setTimeout(flush,180);}
 function flush(){try{fs.mkdirSync(path.dirname(settings()),{recursive:true});fs.writeFileSync(settings()+'.tmp',JSON.stringify(cfg));fs.renameSync(settings()+'.tmp',settings());}catch{}}
 const known=id=>zones.some(z=>z.id===id);
 const str=(s,n)=>typeof s==='string'?s.slice(0,n):'';
 let info='로그 파일 연결 안 됨', hotkeys=true;
-function viewState(){const level=observedLevel??cfg.manualLevel;const z=zones.find(z=>z.id===cfg.zone);const found=plannerScan.state==='one'?plannerScan.choices[0]:null;const build=cfg.buildSource==='starter'?chooseMilestone(level,z?.act||1):cfg.buildSource==='file'?toCard(nativeData,level):cfg.buildSource==='auto'?toCard(found?.data,level):null;return {...cfg,buildPath:null,buildFilename:cfg.buildSource==='auto'?(found?.filename||''):cfg.buildPath?path.basename(cfg.buildPath):'',plannerDir,plannerState:plannerScan.state,plannerChoices:plannerScan.choices.map(c=>({filename:c.filename,title:c.data.title})),nativeNotice,level,levelSource:observedLevel!==null?'로그':cfg.manualLevel?'수동':'장 기준',build,info,hotkeys,hotkeyNotice,demo,manualHidden,displays:screen.getAllDisplays().map(d=>({id:String(d.id),label:d.label||'디스플레이',w:d.size.width,h:d.size.height})),display:win?String(screen.getDisplayMatching(win.getBounds()).id):null,width:win?.getBounds().width??292,unknownArea:Boolean(cfg.auto&&log&&info.includes('미인식'))};}
-function send(){for(const w of [win,settingsWin])if(w&&!w.isDestroyed())w.webContents.send('state',viewState());}
+function viewState(panel){const level=observedLevel??cfg.manualLevel;const z=zones.find(z=>z.id===cfg.zone);const found=plannerScan.state==='one'?plannerScan.choices[0]:null;const build=cfg.buildSource==='starter'?chooseMilestone(level,z?.act||1):cfg.buildSource==='file'?toCard(nativeData,level):cfg.buildSource==='auto'?toCard(found?.data,level):null;return {...cfg,panel,buildPath:null,buildFilename:cfg.buildSource==='auto'?(found?.filename||''):cfg.buildPath?path.basename(cfg.buildPath):'',plannerDir,plannerState:plannerScan.state,plannerChoices:plannerScan.choices.map(c=>({filename:c.filename,title:c.data.title})),nativeNotice,level,levelSource:observedLevel!==null?'로그':cfg.manualLevel?'수동':'장 기준',build,info,hotkeys,hotkeyNotice,demo,manualHidden,displays:screen.getAllDisplays().map(d=>({id:String(d.id),label:d.label||'디스플레이',w:d.size.width,h:d.size.height})),display:win?String(screen.getDisplayMatching(win.getBounds()).id):null,width:win?.getBounds().width??292,unknownArea:Boolean(cfg.auto&&log&&info.includes('미인식'))};}
+function send(){
+ syncBuildPanel();
+ for(const [w,panel] of [[win,'route'],[buildWin,'build'],[settingsWin,'settings']])
+  if(w&&!w.isDestroyed())w.webContents.send('state',viewState(panel));
+}
+const hasBuild=()=>Boolean(cfg.content.build&&viewState().build);
+function startBuildBounds(){
+ const route=win.getBounds(),a=screen.getDisplayMatching(route).workArea,w=306,h=128;
+ const right=a.x+a.width-w-34,left=a.x+34;
+ if(right>=route.x+route.width+12)return crop({x:right,y:route.y,width:w,height:h},a);
+ if(left+w+12<=route.x)return crop({x:left,y:route.y,width:w,height:h},a);
+ const down=route.y+route.height+12;
+ const y=down+h<=a.y+a.height?down:route.y-h-12;
+ return crop({x:right,y,width:w,height:h},a);
+}
+function syncBuildPanel(){
+ if(!win||win.isDestroyed())return;
+ const wanted=cfg.split&&hasBuild()&&cfg.mode!=='bar';
+ if(wanted&&(!buildWin||buildWin.isDestroyed())){
+  const b=cfg.buildBounds;
+  buildWin=new BrowserWindow({...(b?crop(b,screen.getDisplayMatching(b).workArea):startBuildBounds()),show:false,frame:false,transparent:true,resizable:false,alwaysOnTop:cfg.alwaysOnTop,skipTaskbar:!demo,webPreferences});
+  const child=buildWin;secure(child);child.setIgnoreMouseEvents(cfg.locked,{forward:true});
+  child.on('closed',()=>{if(buildWin===child)buildWin=null;});
+  child.loadFile('index.html').then(()=>show()).catch(()=>{if(!child.isDestroyed())child.destroy();});
+ }
+ show();
+}
 function secure(w){w.webContents.setWindowOpenHandler(()=>({action:'deny'}));w.webContents.on('will-navigate',e=>e.preventDefault());}
 const webPreferences={preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true};
 function openSettings(){
@@ -29,7 +55,7 @@ function openSettings(){
  settingsWin=new BrowserWindow({width:940,height:765,minWidth:630,minHeight:520,show:false,title:'PoE2 Shadow Overlay · 설정',backgroundColor:'#191815',autoHideMenuBar:true,webPreferences});
  secure(settingsWin);settingsWin.on('closed',()=>{settingsWin=null;});settingsWin.once('ready-to-show',()=>settingsWin?.show());settingsWin.loadFile('settings.html');
 }
-function toggleVisibility(){manualHidden=win.isVisible(); if(!manualHidden)win.showInactive();else show();send();}
+function toggleVisibility(){manualHidden=win.isVisible();show();send();}
 function installKeys(next){
  const defs={lock:()=>{cfg.locked=!cfg.locked;applyLock();save();},hide:toggleVisibility,mode:()=>{cfg.mode=cfg.mode==='detail'?'compact':'detail';send();save();},settings:openSettings};
  const configure=(keys)=>{for(const k of hotkeySet)globalShortcut.unregister(k);hotkeySet=[];for(const [name,fn] of Object.entries(defs)){const binding='CommandOrControl+Alt+'+keys[name];if(globalShortcut.register(binding,fn))hotkeySet.push(binding);}return hotkeySet.length===4;};
@@ -37,11 +63,18 @@ function installKeys(next){
  hotkeys=good;hotkeyNotice=good?'':'일부 단축키가 등록되지 않았어요. 트레이 또는 다른 키를 사용하세요.';return good;
 }
 function syncCurrent(){if(cfg.auto&&logZone)cfg.zone=logZone;}
-function visuals(){win.setAlwaysOnTop(cfg.alwaysOnTop,'floating');show();}
+function visuals(){for(const w of [win,buildWin])if(w&&!w.isDestroyed())w.setAlwaysOnTop(cfg.alwaysOnTop,'floating');show();}
 function rememberBounds(){cfg.bounds=win.getBounds();save();}
 function moveHere(target,anchor){const next=anchored(target.workArea,win.getBounds(),anchor);win.setBounds(next);rememberBounds();}
-function applyLock(){win.setIgnoreMouseEvents(cfg.locked,{forward:true});send();trayMenu();}
-function show(){if(!win)return;const visible=!manualHidden&&(!cfg.follow||foreground!==false);if(visible&&!win.isVisible())win.showInactive(); else if(!visible&&win.isVisible())win.hide();}
+function applyLock(){for(const w of [win,buildWin])if(w&&!w.isDestroyed())w.setIgnoreMouseEvents(cfg.locked,{forward:true});send();trayMenu();}
+function show(){
+ const visible=!manualHidden&&(!cfg.follow||foreground!==false);
+ for(const [w,active] of [[win,true],[buildWin,cfg.split&&cfg.mode!=='bar'&&hasBuild()]]){
+  if(!w||w.isDestroyed())continue;
+  if(visible&&active&&!w.webContents.isLoading()&&!w.isVisible())w.showInactive();
+  else if((!visible||!active)&&w.isVisible())w.hide();
+ }
+}
 function trayMenu(){if(!tray)return;tray.setContextMenu(Menu.buildFromTemplate([
  {label:'오버레이 설정 열기',click:openSettings},
  {label:'표시 / 숨기기',click:toggleVisibility},
@@ -108,6 +141,8 @@ app.whenReady().then(async()=>{
  if(!hasLock)return;
  try{cfg={...cfg,...JSON.parse(fs.readFileSync(settings(),'utf8'))};}catch{}
  cfg={...cfg,...normalizePrefs(cfg)};
+ if(typeof cfg.split!=='boolean')cfg.split=false;
+ if(cfg.buildBounds&&!['x','y','width','height'].every(k=>Number.isFinite(cfg.buildBounds[k])))cfg.buildBounds=null;
  if(!known(cfg.zone))cfg.zone=zones[0].id;
  if(!['auto','none','starter','file'].includes(cfg.buildSource)||cfg.buildSource==='file'&&typeof cfg.buildPath!=='string')switchBuild('none');
  if(demo)cfg.zone='g2_8';
@@ -117,10 +152,12 @@ app.whenReady().then(async()=>{
  try{tray=new Tray(nativeImage.createFromDataURL('data:image/png;base64,'+fs.readFileSync(path.join(__dirname,'icon.b64'),'utf8').trim()));tray.setToolTip('PoE2 쉐도우 액트 가이드');tray.on('click',openSettings);trayMenu();}catch{}
  installKeys(cfg.keys);
  if(!hotkeys&&!tray)cfg.locked=false;
- ipcMain.handle('get',e=>e.sender===win.webContents||e.sender===settingsWin?.webContents?{zones,cfg:viewState()}:null);
+ const panelFor=e=>e.sender===win.webContents?'route':e.sender===buildWin?.webContents?'build':e.sender===settingsWin?.webContents?'settings':null;
+ ipcMain.handle('get',e=>{const panel=panelFor(e);return panel?{zones,cfg:viewState(panel)}:null;});
  ipcMain.on('do',async (e,msg)=>{
- const fromSettings=e.sender===settingsWin?.webContents;
- if((e.sender!==win.webContents&&!fromSettings)||!msg||typeof msg.k!=='string')return;
+ const panel=panelFor(e),fromSettings=panel==='settings',isBuild=panel==='build',target=isBuild?buildWin:win;
+ if(!panel||!msg||typeof msg.k!=='string')return;
+ if(isBuild&&!['fit','drag-start','drag-move','drag-end','layout','mode','locked','close','settings'].includes(msg.k))return;
  const prefActions=new Set(['pref','preset','keys','monitor','place','width','reset-appearance','show-hud','hide-hud','reset-placement','character','manual-level','build-source','pick-build','compact-size','planner-choice','rescan-builds']);
  if(prefActions.has(msg.k)&&!fromSettings)return;
  const hudOnly=new Set(['fit','drag-start','drag-move','drag-end','zone','variant','done','memo','close','settings']);
@@ -128,6 +165,7 @@ app.whenReady().then(async()=>{
  const z=zones.find(z=>z.id===cfg.zone);const v=msg.v;
  switch(msg.k){
  case 'settings':openSettings();return;
+ case 'layout':cfg.split=!cfg.split;break;
  case 'show-hud':manualHidden=false;win.showInactive();break;
  case 'hide-hud':manualHidden=true;show();break;
  case 'pref':{if(!v||typeof v.k!=='string')return;
@@ -158,7 +196,7 @@ app.whenReady().then(async()=>{
  case 'compact-size':{const b=win.getBounds();b.width=292;b.height=Math.min(b.height,205);cfg.mode='compact';win.setBounds(crop(b,screen.getDisplayMatching(win.getBounds()).workArea));rememberBounds();break;}
  case 'width':{const b=win.getBounds();b.width=bounded(v,270,790,b.width);win.setBounds(crop(b,screen.getDisplayMatching(win.getBounds()).workArea));rememberBounds();break;}
  case 'reset-appearance':Object.assign(cfg,{mode:defaults.mode,scale:defaults.scale,opacity:defaults.opacity,content:{...defaults.content}});break;
- case 'reset-placement':monitorId=null;win.setBounds(startBounds());rememberBounds();break;
+ case 'reset-placement':monitorId=null;win.setBounds(startBounds());cfg.buildBounds=null;if(buildWin)buildWin.setBounds(startBuildBounds());rememberBounds();break;
  case 'zone':if(known(v)){cfg.zone=v;cfg.auto=false;}break;
  case 'mode':if(['detail','compact','bar'].includes(v))cfg.mode=v;break;
  case 'opacity':cfg.opacity=bounded(v,25,100,cfg.opacity);break;
@@ -170,18 +208,18 @@ app.whenReady().then(async()=>{
  case 'done':if(z.steps.some(s=>s.id===v))cfg.done=cfg.done.includes(v)?cfg.done.filter(t=>t!==v):[...cfg.done,v];break;
  case 'memo':if(v&&known(v.id))cfg.memo[v.id]=str(v.text,1200);save();return;
  case 'log': {const r=await dialog.showOpenDialog(fromSettings?settingsWin:win,{title:'PoE2 로그 파일 선택',properties:['openFile'],filters:[{name:'게임 로그',extensions:['txt']}]});if(!r.canceled&&!attachLog(r.filePaths[0]))info='Client.txt 또는 KakaoClient.txt를 골라 주세요';break;}
- case 'fit': {const b=win.getBounds(), area=screen.getDisplayMatching(b).workArea;const cap=cfg.mode==='compact'?218:cfg.mode==='bar'?102:Math.max(220,Math.min(560,Math.round(area.height*.63)));b.height=bounded(v,76,Math.min(cap,area.height),b.height); const next=crop(b,area); if(b.height!==win.getBounds().height||b.y!==next.y)win.setBounds(next);return;}
- case 'drag-start':drag={p:screen.getCursorScreenPoint(),b:win.getBounds(),resize:v==='size'};return;
- case 'drag-move':if(drag){const p=screen.getCursorScreenPoint(),b={...drag.b};if(drag.resize)b.width=bounded(b.width+p.x-drag.p.x,270,790,b.width);else{b.x+=p.x-drag.p.x;b.y+=p.y-drag.p.y;}win.setBounds(crop(b,screen.getDisplayNearestPoint(p).workArea));}return;
- case 'drag-end':drag=null;monitorId=null;rememberBounds();send();return;
- case 'close':if(tray){manualHidden=true;show();}else app.quit();return;
+ case 'fit': {const b=target.getBounds(), area=screen.getDisplayMatching(b).workArea;const cap=cfg.mode==='compact'?218:cfg.mode==='bar'?102:Math.max(220,Math.min(560,Math.round(area.height*.63)));b.height=bounded(v,76,Math.min(cap,area.height),b.height); const next=crop(b,area); if(b.height!==target.getBounds().height||b.y!==next.y)target.setBounds(next);return;}
+ case 'drag-start':drag={target,p:screen.getCursorScreenPoint(),b:target.getBounds(),resize:v==='size'};return;
+ case 'drag-move':if(drag?.target===target){const p=screen.getCursorScreenPoint(),b={...drag.b};if(drag.resize)b.width=bounded(b.width+p.x-drag.p.x,270,790,b.width);else{b.x+=p.x-drag.p.x;b.y+=p.y-drag.p.y;}target.setBounds(crop(b,screen.getDisplayNearestPoint(p).workArea));}return;
+ case 'drag-end':if(drag?.target!==target)return;drag=null;if(isBuild){cfg.buildBounds=target.getBounds();save();}else{monitorId=null;rememberBounds();}send();return;
+ case 'close':if(isBuild){cfg.split=false;break;}if(tray){manualHidden=true;show();}else app.quit();return;
  default:return;}
  send();save();
  });
  await win.loadFile('index.html');applyLock();if(!demo){if(cfg.log)attachLog(cfg.log);if(!log&&process.platform==='win32')autoFind();observeForeground();}
  const fixture=demo&&process.argv.find(a=>a.startsWith('--demo-log='));if(fixture)attachLog(fixture.slice('--demo-log='.length));
  scanPlanner(true);refreshBuild();timer=setInterval(()=>{poll();scanPlanner();refreshBuild();},450);
- for(const ev of ['display-removed','display-metrics-changed','display-added'])screen.on(ev,()=>{if(!win||win.isDestroyed())return;const b=win.getBounds();win.setBounds(crop(b,screen.getDisplayMatching(b).workArea));rememberBounds();send();});
+ for(const ev of ['display-removed','display-metrics-changed','display-added'])screen.on(ev,()=>{if(!win||win.isDestroyed())return;const b=win.getBounds();win.setBounds(crop(b,screen.getDisplayMatching(b).workArea));if(buildWin&&!buildWin.isDestroyed()){const bb=buildWin.getBounds();buildWin.setBounds(crop(bb,screen.getDisplayMatching(bb).workArea));}rememberBounds();send();});
  if(process.argv.includes('--settings')||!cfg.log&&!demo)openSettings();
  show();
 }).catch(e=>{console.error('Overlay startup failed:',e);app.exit(1);});

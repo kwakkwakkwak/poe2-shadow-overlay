@@ -5,6 +5,8 @@ const keys={lock:'클릭 투과 잠금',hide:'숨기기 / 표시',mode:'간략 /
 let cached=null,dirty=false;
 function render(s) {
  cached=s;
+ el('splitLayout').setAttribute('aria-pressed',String(s.split));el('splitLayout').classList.toggle('on',s.split);
+ el('splitLayout').textContent=s.split?'액트·빌드 한 창으로':'액트·빌드 창 분리';
  for(const k of ['mode','opacity','scale','width']){if(document.activeElement!==el(k))el(k).value=s[k];}
  for(const k of ['opacity','scale','width'])el(k+'Value').textContent=s[k]+(k==='width'?' px':'%');
  for(const k of ['auto','follow','locked','alwaysOnTop'])el(k).checked=s[k];
@@ -44,7 +46,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
  el('mode').onchange=e=>act('mode',e.target.value);
  el('displayId').onchange=e=>act('monitor',e.target.value);
  el('locked').onchange=()=>act('locked');el('buildName').onchange=e=>act('character',e.target.value);el('manualLevel').onchange=e=>act('manual-level',+e.target.value);
- for(const [id,k] of Object.entries({show:'show-hud',hide:'hide-hud',compactSize:'compact-size',resetPlacement:'reset-placement',resetAppearance:'reset-appearance',pickLog:'log'}))el(id).onclick=()=>act(k);
+ for(const [id,k] of Object.entries({show:'show-hud',hide:'hide-hud',compactSize:'compact-size',resetPlacement:'reset-placement',splitLayout:'layout',resetAppearance:'reset-appearance',pickLog:'log'}))el(id).onclick=()=>act(k);
  el('saveKeys').onclick=()=>{const o={};for(const k of Object.keys(keys))o[k]=el('key-'+k).value.toUpperCase();dirty=false;act('keys',o);};
  el('defaultKeys').onclick=()=>{dirty=false;act('keys',{lock:'T',hide:'H',mode:'G',settings:'S'});};
  for(const k of ['opacity','scale','width'])el(k).onblur=()=>{if(cached)el(k).value=cached[k];};
