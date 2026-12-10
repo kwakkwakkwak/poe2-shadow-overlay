@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,screen,globalShortcut,dialog,Tray,Menu,nativeImage}=require('electron');
+const {app,BrowserWindow,ipcMain,screen,globalShortcut,dialog,Tray,Menu,nativeImage,shell}=require('electron');
 const fs=require('node:fs'),path=require('node:path'); const {spawn}=require('node:child_process'); const {StringDecoder}=require('node:string_decoder');
 const {zones,feed,bounded,crop}=require('./core.cjs');
 const {defaults,presets,normalizeKeys,normalizePrefs,anchored}=require('./preferences.cjs');
@@ -7,20 +7,22 @@ if(demo&&process.env.POE2_TEST_DATA)app.setPath('userData',process.env.POE2_TEST
 const hasLock=app.requestSingleInstanceLock(); if(!hasLock)app.quit();
 const {chooseMilestone,parseLevel}=require('./build-guide.cjs');
 const {readNative,toCard}=require('./native-build.cjs');
+const {mobaURL,readBundle,rangeLabel,bundleCard}=require('./build-bundle.cjs');
+let variants=[],bundleNotice='';
 const {plannerPath,createScanner}=require('./planner-discovery.cjs');
 const discover=createScanner();let plannerDir=null,plannerScan={state:'missing',choices:[]},scanTime=0;
 let nativeData=null,nativeStamp=null,nativeNotice='';
 let win,buildWin,settingsWin,tray,focusChild,timer,foreground=null,manualHidden=false,drag,saveTimer,log;
 let observedLevel=null;
 let hotkeyNotice='', monitorId=null, hotkeySet=[], logZone=null;
-let cfg={...normalizePrefs(defaults),zone:zones[0].id,locked:false,split:false,buildBounds:null,buildSource:'auto',buildPath:null,buildName:'',manualLevel:null,done:[],memo:{},variant:{},log:null,bounds:null};
+let cfg={...normalizePrefs(defaults),zone:zones[0].id,locked:false,split:false,buildBounds:null,bundlePath:null,bundleVariant:null,buildSource:'auto',buildPath:null,buildName:'',manualLevel:null,done:[],memo:{},variant:{},log:null,bounds:null};
 const settings=()=>path.join(app.getPath('userData'),demo?'demo.json':'settings.json');
 function save(){ clearTimeout(saveTimer);saveTimer=setTimeout(flush,180);}
 function flush(){try{fs.mkdirSync(path.dirname(settings()),{recursive:true});fs.writeFileSync(settings()+'.tmp',JSON.stringify(cfg));fs.renameSync(settings()+'.tmp',settings());}catch{}}
 const known=id=>zones.some(z=>z.id===id);
 const str=(s,n)=>typeof s==='string'?s.slice(0,n):'';
 let info='로그 파일 연결 안 됨', hotkeys=true;
-function viewState(panel){const level=observedLevel??cfg.manualLevel;const z=zones.find(z=>z.id===cfg.zone);const found=plannerScan.state==='one'?plannerScan.choices[0]:null;const build=cfg.buildSource==='starter'?chooseMilestone(level,z?.act||1):cfg.buildSource==='file'?toCard(nativeData,level):cfg.buildSource==='auto'?toCard(found?.data,level):null;return {...cfg,panel,buildPath:null,buildFilename:cfg.buildSource==='auto'?(found?.filename||''):cfg.buildPath?path.basename(cfg.buildPath):'',plannerDir,plannerState:plannerScan.state,plannerChoices:plannerScan.choices.map(c=>({filename:c.filename,title:c.data.title})),nativeNotice,level,levelSource:observedLevel!==null?'로그':cfg.manualLevel?'수동':'장 기준',build,info,hotkeys,hotkeyNotice,demo,manualHidden,displays:screen.getAllDisplays().map(d=>({id:String(d.id),label:d.label||'디스플레이',w:d.size.width,h:d.size.height})),display:win?String(screen.getDisplayMatching(win.getBounds()).id):null,width:win?.getBounds().width??292,unknownArea:Boolean(cfg.auto&&log&&info.includes('미인식'))};}
+function viewState(panel){const level=observedLevel??cfg.manualLevel;const z=zones.find(z=>z.id===cfg.zone);const found=plannerScan.state==='one'?plannerScan.choices[0]:null;const build=cfg.buildSource==='bundle'?bundleCard(variants,level,cfg.bundleVariant):cfg.buildSource==='starter'?chooseMilestone(level,z?.act||1):cfg.buildSource==='file'?toCard(nativeData,level):cfg.buildSource==='auto'?toCard(found?.data,level):null;return {...cfg,panel,buildPath:null,bundlePath:null,bundleNotice,bundleChoices:variants.map(v=>({name:rangeLabel(v.range)+' · '+v.entry.title})),bundleFilename:cfg.bundlePath?path.basename(cfg.bundlePath):'',buildFilename:cfg.buildSource==='auto'?(found?.filename||''):cfg.buildPath?path.basename(cfg.buildPath):'',plannerDir,plannerState:plannerScan.state,plannerChoices:plannerScan.choices.map(c=>({filename:c.filename,title:c.data.title})),nativeNotice,level,levelSource:observedLevel!==null?'로그':cfg.manualLevel?'수동':'장 기준',build,info,hotkeys,hotkeyNotice,demo,manualHidden,displays:screen.getAllDisplays().map(d=>({id:String(d.id),label:d.label||'디스플레이',w:d.size.width,h:d.size.height})),display:win?String(screen.getDisplayMatching(win.getBounds()).id):null,width:win?.getBounds().width??292,unknownArea:Boolean(cfg.auto&&log&&info.includes('미인식'))};}
 function send(){
  syncBuildPanel();
  for(const [w,panel] of [[win,'route'],[buildWin,'build'],[settingsWin,'settings']])
@@ -105,7 +107,7 @@ function refreshBuild(){
  if(!problem){try{nativeData=readNative(cfg.buildPath);}catch{problem='파일을 읽을 수 없어 길찾기만 표시합니다.';}}
  nativeNotice=problem||'선택한 .build의 레벨별 안내를 표시합니다.';send();
 }
-function switchBuild(mode){cfg.buildSource=mode;cfg.buildPath=null;nativeData=null;nativeStamp=null;nativeNotice='';}
+function switchBuild(mode){cfg.buildSource=mode;cfg.bundlePath=null;cfg.bundleVariant=null;variants=[];bundleNotice='';cfg.buildPath=null;nativeData=null;nativeStamp=null;nativeNotice='';}
 function autoFind(){
  const drives=[process.env.SystemDrive||'C:', 'D:', 'E:'], candidates=[];
  for(const d of new Set(drives)) for(const f of ['Daum Games/Path of Exile2','KakaoGames/Path of Exile2','Program Files (x86)/Steam/steamapps/common/Path of Exile 2','SteamLibrary/steamapps/common/Path of Exile 2','Program Files/Grinding Gear Games/Path of Exile 2','Program Files/Epic Games/PathOfExile2'])
@@ -144,7 +146,11 @@ app.whenReady().then(async()=>{
  if(typeof cfg.split!=='boolean')cfg.split=false;
  if(cfg.buildBounds&&!['x','y','width','height'].every(k=>Number.isFinite(cfg.buildBounds[k])))cfg.buildBounds=null;
  if(!known(cfg.zone))cfg.zone=zones[0].id;
- if(!['auto','none','starter','file'].includes(cfg.buildSource)||cfg.buildSource==='file'&&typeof cfg.buildPath!=='string')switchBuild('none');
+ if(!['auto','none','starter','file','bundle'].includes(cfg.buildSource)||cfg.buildSource==='file'&&typeof cfg.buildPath!=='string')switchBuild('none');
+ if(cfg.buildSource==='bundle'){
+  try{variants=readBundle(cfg.bundlePath);}
+  catch{bundleNotice='묶음 파일을 찾거나 읽을 수 없어요. 다시 선택해 주세요.';}
+ }
  if(demo)cfg.zone='g2_8';
  try{plannerDir=demo&&process.env.POE2_TEST_DOCUMENTS?plannerPath(process.env.POE2_TEST_DOCUMENTS):process.platform==='win32'?plannerPath(app.getPath('documents')):null;}catch{}
  win=new BrowserWindow({...(cfg.bounds?crop(cfg.bounds,screen.getDisplayMatching(cfg.bounds).workArea):startBounds()),show:false,frame:false,transparent:true,resizable:false,alwaysOnTop:cfg.alwaysOnTop,skipTaskbar:!demo,webPreferences});
@@ -158,7 +164,7 @@ app.whenReady().then(async()=>{
  const panel=panelFor(e),fromSettings=panel==='settings',isBuild=panel==='build',target=isBuild?buildWin:win;
  if(!panel||!msg||typeof msg.k!=='string')return;
  if(isBuild&&!['fit','drag-start','drag-move','drag-end','layout','mode','locked','close','settings'].includes(msg.k))return;
- const prefActions=new Set(['pref','preset','keys','monitor','place','width','reset-appearance','show-hud','hide-hud','reset-placement','character','manual-level','build-source','pick-build','compact-size','planner-choice','rescan-builds']);
+ const prefActions=new Set(['pref','preset','keys','monitor','place','width','reset-appearance','show-hud','hide-hud','reset-placement','character','manual-level','build-source','pick-build','compact-size','planner-choice','rescan-builds','source-link','pick-bundle','bundle-variant']);
  if(prefActions.has(msg.k)&&!fromSettings)return;
  const hudOnly=new Set(['fit','drag-start','drag-move','drag-end','zone','variant','done','memo','close','settings']);
  if(hudOnly.has(msg.k)&&fromSettings)return;
@@ -175,6 +181,23 @@ app.whenReady().then(async()=>{
    visuals();break;}
  case 'build-source':if(!['auto','none','starter'].includes(v))return;switchBuild(v);if(v==='auto')scanPlanner(true);break;
  case 'rescan-builds':scanPlanner(true);return;
+ case 'source-link':{
+   const url=mobaURL(v);if(!url){bundleNotice='Mobalytics의 공개 PoE2 빌드 링크를 넣어 주세요.';send();return;}
+   if(!demo)try{await shell.openExternal(url);}catch{bundleNotice='브라우저를 열 수 없어요.';send();return;}
+   bundleNotice='원본 페이지에서 Download Build File → 모든 구간 ZIP을 받은 뒤, 아래에서 선택하세요.';send();return;}
+ case 'pick-bundle':{
+   let filepath=demo?process.env.POE2_TEST_BUNDLE:null;
+   if(!filepath){
+    const r=await dialog.showOpenDialog(settingsWin,{title:'Mobalytics 빌드 묶음 ZIP 선택',defaultPath:app.getPath('downloads'),properties:['openFile'],filters:[{name:'빌드 묶음',extensions:['zip']}]});
+    if(!r.canceled)filepath=r.filePaths[0];
+   }
+   if(!filepath)return;
+   try{
+    if(path.extname(filepath).toLowerCase()!=='.zip')throw Error();
+    const next=readBundle(filepath);switchBuild('bundle');cfg.bundlePath=filepath;variants=next;
+    bundleNotice='가져옴 · '+variants.length+'개 구간. 캐릭터 레벨을 기준으로 바뀝니다.';
+   }catch{bundleNotice='유효한 빌드 묶음을 읽지 못했어요. 기존 빌드는 그대로입니다.';}break;}
+ case 'bundle-variant':if(cfg.buildSource!=='bundle'||v!==null&&(!Number.isInteger(v)||!variants[v]))return;cfg.bundleVariant=v;break;
  case 'planner-choice':{
    const target=plannerScan.choices.find(c=>c.filename===v);if(!target)return;
    switchBuild('file');cfg.buildPath=target.filepath;refreshBuild();break;}

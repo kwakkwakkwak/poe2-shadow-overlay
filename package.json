@@ -1,7 +1,7 @@
 {
   "name": "poe2-shadow-overlay",
   "productName": "PoE2 Shadow Overlay",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "private": true,
   "main": "main.cjs",
   "scripts": {

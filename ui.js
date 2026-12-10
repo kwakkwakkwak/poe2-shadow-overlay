@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), action=(k,v)=>window.hud.do(k,v);
-let zones,cfg,previousZone='';
+let zones,cfg,previousZone='',buildTab='gems';
 const typeLabels={kill_boss:'보스',navigation:'이동',npc_quest:'퀘스트',optional:'선택',waypoint:'거점',reward:'보상',quest:'퀘스트',interact:'상호작용'};
 const mk=(name,txt,cls)=>{const n=document.createElement(name);if(txt)n.textContent=txt;if(cls)n.className=cls;return n;};
 function infoBox(z,variant){
@@ -29,7 +29,20 @@ function buildBox(full){
  const box=mk('section',null,'build'+(full?'':' mini-build')), head=mk('div',null,'build-head');
  head.append(mk('span',b.imported?'빌드 플래너':'쉐도우 가이드','build-kicker'),mk('span',cfg.level?'LV. '+cfg.level+' · '+cfg.levelSource:'레벨 미확인','build-lvl'));
  box.append(head,mk('h2',b.title));
- if(b.items.length){const list=mk('ul');for(const item of full?b.items:b.items.slice(0,1)){const li=mk('li',item);li.title=item;list.append(li);}box.append(list);}
+ if(b.variant&&cfg.panel==='build')box.append(mk('span',[b.author,b.variant].filter(Boolean).join(' · '),'build-range'));
+ const tabs=full&&Boolean(b.variant);
+ let items=b.items;
+ if(tabs){
+  const nav=mk('div',null,'build-tabs');
+  for(const [id,label] of [['gems','스킬·보조 젬'],['gear','장비']]){
+   const tab=mk('button',label,buildTab===id?'active':'');
+   tab.setAttribute('aria-pressed',String(buildTab===id));
+   tab.onclick=()=>{buildTab=id;render();};nav.append(tab);
+  }
+  box.append(nav);items=items.filter(x=>buildTab==='gear'?x.startsWith('장비 ·'):!x.startsWith('장비 ·'));
+  if(buildTab==='gear'&&b.gearNote)box.append(mk('p',b.gearNote,'build-gear-note'));
+ }
+ if(items.length){const list=mk('ul');for(const item of full?items:items.slice(0,1)){const li=mk('li',item);li.title=item;list.append(li);}box.append(list);}
  else if(b.description)box.append(mk('p',b.description));
  else box.append(mk('p','이 파일에 표시할 안내가 없어요. 패시브 트리는 게임에서 확인하세요.','minor'));
  if(!full&&cfg.panel==='build')box.classList.add('keep-title');

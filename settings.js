@@ -18,7 +18,10 @@ function render(s) {
  if(!dirty)for(const k of Object.keys(keys))el('key-'+k).value=s.keys[k];
  el('keyMessage').textContent=s.hotkeyNotice||'등록 조합: '+Object.values(s.keys).map(k=>'Ctrl+Alt+'+k).join(' / ');
  const autoStates={missing:'BuildPlanner 폴더가 아직 없어요.',unavailable:'BuildPlanner 폴더에 접근할 수 없어요.',empty:'유효한 .build 파일이 없어 길찾기만 표시해요.',one:'자동 연결 · '+s.buildFilename,many:'파일 '+s.plannerChoices.length+'개를 찾았어요. 표시할 빌드를 골라 주세요.','too-many':'파일이 너무 많아요. 파일을 직접 선택해 주세요.'};
- const n=s.buildSource==='auto'?autoStates[s.plannerState]:s.buildSource==='starter'?'내장 쉐도우 가이드 · '+s.build?.title:s.buildSource==='file'?(s.buildFilename+' · '+(s.build?'연결됨':'길찾기만 표시')):'현재 길찾기만 표시';
+ const bv=el('bundleVariant'),bkey=JSON.stringify(s.bundleChoices);
+ if(bv.dataset.rows!==bkey){bv.replaceChildren(new Option('현재 레벨에 맞추기',''),...s.bundleChoices.map((c,i)=>new Option(c.name,i)));bv.dataset.rows=bkey;}
+ bv.value=Number.isInteger(s.bundleVariant)?String(s.bundleVariant):'';el('bundleRow').hidden=s.buildSource!=='bundle'||!s.bundleChoices.length;el('bundleNotice').textContent=s.bundleNotice||'원본 페이지의 Download Build File을 이용하세요.';
+ const n=s.buildSource==='bundle'?(s.bundleFilename+' · '+s.bundleChoices.length+'개 레벨 구간'+(!s.build?' · 표시할 구간 선택 필요':'')):s.buildSource==='auto'?autoStates[s.plannerState]:s.buildSource==='starter'?'내장 쉐도우 가이드 · '+s.build?.title:s.buildSource==='file'?(s.buildFilename+' · '+(s.build?'연결됨':'길찾기만 표시')):'현재 길찾기만 표시';
  el('sourceStatus').textContent=s.nativeNotice?n+' / '+s.nativeNotice:n;
  el('plannerDir').textContent=s.plannerDir||'기본 자동 검색은 Windows에서 지원해요.';
  const selected=el('plannerChoice'), state=JSON.stringify(s.plannerChoices);
@@ -47,6 +50,10 @@ window.addEventListener('DOMContentLoaded',async()=>{
  el('displayId').onchange=e=>act('monitor',e.target.value);
  el('locked').onchange=()=>act('locked');el('buildName').onchange=e=>act('character',e.target.value);el('manualLevel').onchange=e=>act('manual-level',+e.target.value);
  for(const [id,k] of Object.entries({show:'show-hud',hide:'hide-hud',compactSize:'compact-size',resetPlacement:'reset-placement',splitLayout:'layout',resetAppearance:'reset-appearance',pickLog:'log'}))el(id).onclick=()=>act(k);
+ el('useFubgun').onclick=()=>{el('mobaURL').value='https://mobalytics.gg/poe-2/builds/shadow-league-starter-leveling-guide';el('mobaURL').focus();};
+ el('mobaOpen').onclick=()=>act('source-link',el('mobaURL').value);
+ el('bundlePick').onclick=()=>act('pick-bundle');
+ el('bundleVariant').onchange=e=>act('bundle-variant',e.target.value===''?null:Number(e.target.value));
  el('saveKeys').onclick=()=>{const o={};for(const k of Object.keys(keys))o[k]=el('key-'+k).value.toUpperCase();dirty=false;act('keys',o);};
  el('defaultKeys').onclick=()=>{dirty=false;act('keys',{lock:'T',hide:'H',mode:'G',settings:'S'});};
  for(const k of ['opacity','scale','width'])el(k).onblur=()=>{if(cached)el(k).value=cached[k];};

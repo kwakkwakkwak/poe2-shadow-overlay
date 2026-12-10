@@ -55,3 +55,16 @@ test('published prelaunch source switches from dagger + traps to Concussive Trap
  a.match(steps.find(s=>s.id==='shadow-a1-12').description,/치료한 뒤 렌리/);
  a.match(steps.find(s=>s.id==='ko-shadow-a4-39').description,/4장에서 종료/);
 });
+
+test('Mobalytics URL accepts only public PoE2 guide paths with trusted HTTPS host',()=>{
+ const {mobaURL}=require('./build-bundle.cjs');
+ a.equal(mobaURL('https://mobalytics.gg/ko/poe-2/builds/traps?x=1#equipment'),'https://mobalytics.gg/ko/poe-2/builds/traps');
+ for(const url of ['http://mobalytics.gg/poe-2/builds/a','https://mobalytics.gg.evil.example/poe-2/builds/a','https://a@mobalytics.gg/poe-2/builds/a','file:///tmp/page','https://mobalytics.gg/redirect'])a.equal(mobaURL(url),null);
+});
+test('bundle chooses exactly one current range and honors explicit override',()=>{
+ const {variantRange,selectVariant,parseBundle}=require('./build-bundle.cjs');
+ const rows=['lvl 1-5','lvl  6-14','lv. 15-30','level 31–51','lvl 52+'].map(name=>({name,range:variantRange(name)}));
+ for(const [lv,n] of [[1,0],[5,0],[6,1],[14,1],[15,2],[30,2],[31,3],[51,3],[52,4],[100,4]])a.equal(selectVariant(rows,lv),rows[n]);
+ a.equal(selectVariant(rows,32,0),rows[0]);a.equal(selectVariant([rows[0],rows[0]],1),null);
+ a.throws(()=>parseBundle(Buffer.alloc(40)));
+});
