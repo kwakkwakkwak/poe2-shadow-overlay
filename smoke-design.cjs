@@ -37,7 +37,7 @@ const frame=`(() => {
  const e=document.querySelector('#shell'), r=e.getBoundingClientRect(), hdr=e.querySelector('header').getBoundingClientRect();
  return r.left>=-1 && r.right<=innerWidth+1 && hdr.height>=27 && e.scrollWidth<=e.clientWidth+1;
 })()`;
-const snap=async(p,name)=>{mark('capture '+name);fs.mkdirSync(out,{recursive:true});const image=await p.cmd('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true});fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(image.data,'base64'));};
+const snap=async(p,name)=>{if(process.env.POE2_TEST_GEOMETRY_ONLY==='1')return;mark('capture '+name);fs.mkdirSync(out,{recursive:true});const image=await p.cmd('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true});fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(image.data,'base64'));};
 (async()=>{
  mark('discover debugger');
  const port=await until(()=>{try{return fs.readFileSync(portFile,'utf8').split(/\r?\n/)[0];}catch{return stderr.match(portRx)?.[1];}},'Electron debugger did not start');
@@ -83,5 +83,5 @@ const snap=async(p,name)=>{mark('capture '+name);fs.mkdirSync(out,{recursive:tru
  await click(s,'#locked');await b.expect("document.querySelector('#tag')?.textContent==='투과 잠금'");await r.expect("document.querySelector('#tag')?.textContent==='투과 잠금'");
  await snap(s,'05-settings');
  for(const p of [r,s,b])p.w.close();
- console.log('PASS: compact, two-column and narrow layout, map rotate/zoom/collapse, opacity, forward navigation, empty build, log region/level, gems/gear/passive fallback, locked state; 5 screenshots');
+ console.log('PASS: compact, two-column and narrow layout, map rotate/zoom/collapse, opacity, forward navigation, empty build, log region/level, gems/gear/passive fallback, locked state; '+(process.env.POE2_TEST_GEOMETRY_ONLY==='1'?'Windows layout assertions':'5 screenshots'));
 })().catch(e=>{console.error(e.message,stderr);process.exitCode=1;}).finally(()=>{clearTimeout(watchdog);app.kill();try{fs.rmSync(tmp,{recursive:true,force:true,maxRetries:2,retryDelay:100});}catch{}});
