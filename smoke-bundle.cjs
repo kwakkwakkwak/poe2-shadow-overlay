@@ -25,7 +25,7 @@ async function connect(tab){
  t.ok(second);const b=await connect(second);
  const current=async label=>b.wait("document.querySelector('.build-range')?.textContent.includes("+JSON.stringify(label)+")");
  await current('Lv. 6–14');await b.val(click('#density'));
- await b.wait("document.querySelector('.build')?.textContent.includes('충격파 덫')");
+ await b.wait("document.querySelector('.build')?.textContent.includes('뇌진탕 덫')");
  await s.val(change('#buildName','BundleTester'));
  const boundaries=[['5','Lv. 1–5'],['6','Lv. 6–14'],['15','Lv. 15–30'],['31','Lv. 31–51'],['52','Lv. 52+']];
  for(const [lv,label] of boundaries){

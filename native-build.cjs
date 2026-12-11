@@ -3,7 +3,7 @@ const LIMIT=512*1024;
 const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 const plain=(v,n)=>clean(v,4096).replace(/<(?:(?:r|b|i|u|s|m|l|red|orange|yellow|green|blue|indigo|violet|black|white|grey|bronze|silver|gold|unique)|rgb\(\d{1,3},\s*\d{1,3},\s*\d{1,3}\))>\{|\}/gi,'').slice(0,n);
 const asRow=v=>typeof v==='string'?{id:v}:v;
-const ko={PlayerDefaultDaggerDagger:'단검 기본 공격',FreezingTrap:'동결 덫',ConcussiveTrap:'충격파 덫',EtherealKnives:'에테르 칼날',FrostBomb:'서리 폭탄',Shroud:'연막',ElectrocutionTrap:'전기 처형 덫',ShrapnelTrap:'파편 덫',IceBite:'얼음 쐐기 I',PrimalArmament:'원소 병기 I',BrutalityTwo:'포악함 II'};
+const ko={PlayerDefaultDaggerDagger:'단검 기본 공격',FreezingTrap:'동결의 덫',ConcussiveTrap:'뇌진탕 덫',EtherealKnives:'에테르 칼날',FrostBomb:'서리 폭탄',Shroud:'연막',ElectrocutionTrap:'전기 처형 덫',ShrapnelTrap:'파편 덫',IceBite:'얼음 쐐기 I',PrimalArmament:'원소 병기 I',BrutalityTwo:'포악함 II'};
 const gemName=s=>{const key=s.split('/').pop().replace(/^(SkillGem|SupportGem)/,'');return ko[key]||key.replace(/([a-z])([A-Z])/g,'$1 $2');};
 const label={Weapon1:'주 무기',Weapon2:'보조 무기',Helm:'투구',Helm1:'투구',BodyArmour:'갑옷',BodyArmour1:'갑옷',Gloves:'장갑',Gloves1:'장갑',Boots:'신발',Boots1:'신발',Ring:'반지',Ring1:'반지',Ring2:'반지',Amulet:'목걸이',Amulet1:'목걸이',Belt:'허리띠',Belt1:'허리띠',Flask1:'플라스크',Charm1:'호신부'};
 function range(v){

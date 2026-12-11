@@ -47,10 +47,10 @@ test('read-only discovery resolves redirected Documents and ignores malformed an
 test('published prelaunch source switches from dagger + traps to Concussive Trap without inventing native IDs',()=>{
  const start=chooseMilestone(5,1), transition=chooseMilestone(6,1);
  a.match(start.items.join(' '),/맹독 타격/);
- a.match(transition.items.join(' '),/동결 덫.*충격파 덫/);
+ a.match(transition.items.join(' '),/동결의 덫.*뇌진탕 덫/);
  a.deepEqual(profile.build.skills.map(x=>x.id),['Metadata/Items/Gems/SkillGemShroud']);
  a.equal(profile.build.ascendancy,undefined);a.equal(profile.build.passives,undefined);
- a.match(toCard(parseNative(JSON.stringify(profile.build)),6).items.join(' '),/충격파 덫/);
+ a.match(toCard(parseNative(JSON.stringify(profile.build)),6).items.join(' '),/뇌진탕 덫/);
  const steps=zones.flatMap(z=>z.steps);
  a.match(steps.find(s=>s.id==='shadow-a1-12').description,/치료한 뒤 렌리/);
  a.match(steps.find(s=>s.id==='ko-shadow-a4-39').description,/4장에서 종료/);
